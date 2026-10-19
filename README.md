@@ -1,8 +1,7 @@
 # Platformă de Licitații în Timp Real (stil eBay)
 
 > **Document de arhitectură și listă de neclarități** — termen de predare: 23.10.2026
-> **Echipa:** `<Nume 1>`, `<Nume 2>`, `<Nume 3>`, `<Nume 4>`
-> **Curs / Laborator:** `<completați>` · **Cadru didactic:** andreea.iacob@unitbv.ro (colaborator în repository)
+> **Echipa:** `Hongu Ștefan`, `Lalu Vlăduț`, `Mincă Teodor`, `Nistor Laurențiu`
 
 ---
 
@@ -397,10 +396,10 @@ Propunere inițială (de ajustat după numărul final de membri):
 
 | Membru | Responsabilitate principală |
 |---|---|
-| `<Nume 1>` | Infrastructură: Eureka, Gateway, Docker Compose, CI, auth-service |
-| `<Nume 2>` | listing-service (ciclul de viață, scheduler) + Postman |
-| `<Nume 3>` | bidding-service (validare, concurență) + teste de concurență |
-| `<Nume 4>` | notification-service, payment-service, documentație |
+| `Mincă Teodor` | Infrastructură: Eureka, Gateway, Docker Compose, CI, auth-service |
+| `Hongu Ștefan` | listing-service (ciclul de viață, scheduler) + Postman |
+| `Nistor Laurențiu` | bidding-service (validare, concurență) + teste de concurență |
+| `Lalu Vlăduț` | notification-service, payment-service, documentație |
 
 ---
 
@@ -462,11 +461,4 @@ Propunere inițială (de ajustat după numărul final de membri):
 32. **Testarea notificărilor WebSocket** în Postman nu poate fi automatizată în Collection Runner/Newman. Ajunge verificarea prin `GET /api/notifications` în fluxul automat și WebSocket doar manual la demonstrație?
 33. **Ce nivel de observabilitate** se așteaptă: log-uri structurate + Actuator sunt suficiente, sau trebuie Prometheus/Grafana sau tracing distribuit (Zipkin)?
 
-### H. Organizare
-
-34. **Un repository (monorepo) sau câte unul per serviciu?** Am ales monorepo pentru simplitate; este ok pentru evaluare?
-35. **Ce se evaluează:** numărul de funcționalități implementate, calitatea arhitecturii sau corectitudinea sub concurență? Cum se împarte punctajul?
-
 ---
-
-*Document redactat pentru termenul din 23.10.2026. Se actualizează pe parcursul implementării, iar răspunsurile de la laborator vor fi adăugate sub fiecare neclaritate.*
