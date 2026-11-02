@@ -1,0 +1,22 @@
+# Postgres only, for running listing-service alone with the `local` profile:
+#   docker compose -f listing-service/docker-compose.local.yml up -d
+# Port 5433 avoids clashing with a Postgres already installed on the host.
+# The password is a throwaway default for this local container only.
+services:
+  listing-db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: listing_db
+      POSTGRES_USER: listing
+      POSTGRES_PASSWORD: ${LOCAL_DB_PASSWORD:-listing}
+    ports:
+      - "5433:5432"
+    volumes:
+      - listing-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U listing -d listing_db"]
+      interval: 5s
+      retries: 10
+
+volumes:
+  listing-db-data:
