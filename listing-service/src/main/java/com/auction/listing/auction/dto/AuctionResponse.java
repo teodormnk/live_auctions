@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 
 import com.auction.listing.auction.Auction;
+import com.auction.listing.auction.AuctionOutcome;
 import com.auction.listing.auction.AuctionStatus;
 
 public record AuctionResponse(
@@ -19,6 +20,7 @@ public record AuctionResponse(
         AuctionStatus status,
         BigDecimal currentPrice,
         Long winnerId,
+        AuctionOutcome outcome,
         Instant createdAt) {
 
     public static AuctionResponse from(Auction a) {
@@ -35,6 +37,7 @@ public record AuctionResponse(
                 a.getStatus(),
                 a.getCurrentPrice(),
                 a.getWinnerId(),
+                a.getOutcome(),
                 a.getCreatedAt());
     }
 }

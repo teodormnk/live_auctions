@@ -60,6 +60,10 @@ public class Auction {
 
     private Long winnerId;
 
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private AuctionOutcome outcome;
+
     @Version
     private Long version;
 
