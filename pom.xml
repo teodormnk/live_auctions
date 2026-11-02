@@ -20,6 +20,7 @@
 
     <!-- Each team member adds their service here -->
     <modules>
+        <module>discovery-server</module>
         <module>listing-service</module>
     </modules>
 
