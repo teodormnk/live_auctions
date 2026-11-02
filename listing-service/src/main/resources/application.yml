@@ -14,12 +14,18 @@ spring:
     serialization:
       write-dates-as-timestamps: false
 
+listing:
+  events:
+    # "log" writes events to the console; "rabbit" sends them to RabbitMQ
+    publisher: log
+
 management:
   endpoints:
     web:
       exposure:
         include: health,info
   health:
-    # Nothing publishes to RabbitMQ yet; without this, /actuator/health is DOWN when no broker runs.
+    # Only checked when events go to RabbitMQ (see application-docker.yml); otherwise
+    # /actuator/health would be DOWN whenever no broker is running.
     rabbit:
       enabled: false

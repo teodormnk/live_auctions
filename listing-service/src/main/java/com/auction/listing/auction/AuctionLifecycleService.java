@@ -7,6 +7,9 @@ import org.springframework.stereotype.Service;
 
 import com.auction.listing.bidding.BiddingClient;
 import com.auction.listing.bidding.HighestBid;
+import com.auction.listing.events.AuctionActivated;
+import com.auction.listing.events.AuctionEnded;
+import com.auction.listing.events.AuctionEventPublisher;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -25,6 +28,7 @@ public class AuctionLifecycleService {
 
     private final AuctionRepository repository;
     private final BiddingClient biddingClient;
+    private final AuctionEventPublisher eventPublisher;
     private final Clock clock;
 
     /** Returns how many auctions this call activated. */
@@ -34,6 +38,8 @@ public class AuctionLifecycleService {
         for (Auction auction : repository.findByStatusAndStartTimeLessThanEqual(AuctionStatus.SCHEDULED, now)) {
             if (repository.updateStatus(auction.getId(), AuctionStatus.SCHEDULED, AuctionStatus.ACTIVE) == 1) {
                 log.info("Auction {} is now ACTIVE", auction.getId());
+                eventPublisher.publish(new AuctionActivated(auction.getId(), auction.getSellerId(),
+                        auction.getTitle(), auction.getStartPrice(), auction.getEndTime(), clock.instant()));
                 activated++;
             }
         }
@@ -75,11 +81,18 @@ public class AuctionLifecycleService {
             return false;
         }
 
+        AuctionEnded event;
         if (winner != null) {
             log.info("Auction {} ENDED: SOLD to {} for {}", auction.getId(), winner.bidderId(), winner.amount());
+            event = new AuctionEnded(auction.getId(), auction.getSellerId(), auction.getTitle(),
+                    AuctionOutcome.SOLD, winner.bidderId(), winner.amount(), clock.instant());
         } else {
             log.info("Auction {} ENDED: NO_WINNER", auction.getId());
+            event = new AuctionEnded(auction.getId(), auction.getSellerId(), auction.getTitle(),
+                    AuctionOutcome.NO_WINNER, null, null, clock.instant());
         }
+        // Only the run whose UPDATE closed the auction gets here, so the event is sent once
+        eventPublisher.publish(event);
         return true;
     }
 }
