@@ -10,6 +10,15 @@ spring:
     username: ${RABBITMQ_USERNAME:guest}
     password: ${RABBITMQ_PASSWORD:guest}
 
+listing:
+  events:
+    publisher: ${EVENTS_PUBLISHER:rabbit}
+
+management:
+  health:
+    rabbit:
+      enabled: true
+
 eureka:
   client:
     service-url:
