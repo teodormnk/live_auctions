@@ -1,7 +1,9 @@
-# Postgres only, for running listing-service alone with the `local` profile:
-#   docker compose -f listing-service/docker-compose.local.yml up -d
+# For running listing-service alone with the `local` profile.
+#   Postgres only:            docker compose -f listing-service/docker-compose.local.yml up -d
+#   Postgres + RabbitMQ:      docker compose -f listing-service/docker-compose.local.yml --profile rabbit up -d
+#                             (then start the service with EVENTS_PUBLISHER=rabbit)
 # Port 5433 avoids clashing with a Postgres already installed on the host.
-# The password is a throwaway default for this local container only.
+# The passwords are throwaway defaults for these local containers only.
 services:
   listing-db:
     image: postgres:16
@@ -16,6 +18,17 @@ services:
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U listing -d listing_db"]
       interval: 5s
+      retries: 10
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    profiles: ["rabbit"]
+    ports:
+      - "5672:5672"
+      - "15672:15672"   # management UI, login guest / guest
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
       retries: 10
 
 volumes:
