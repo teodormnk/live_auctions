@@ -21,6 +21,7 @@
     <!-- Each team member adds their service here -->
     <modules>
         <module>listing-service</module>
+        <module>notification-service</module>
     </modules>
 
     <properties>
