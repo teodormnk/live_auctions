@@ -11,7 +11,6 @@ import java.util.concurrent.CopyOnWriteArrayList;
 @Component
 public class NotificationWebSocketHandler extends TextWebSocketHandler {
 
-    // Listă thread-safe pentru a păstra conexiunile active din Postman
     private final CopyOnWriteArrayList<WebSocketSession> sessions = new CopyOnWriteArrayList<>();
 
     @Override
@@ -24,7 +23,6 @@ public class NotificationWebSocketHandler extends TextWebSocketHandler {
         sessions.remove(session);
     }
 
-    // Metodă care va fi apelată mai târziu de RabbitMQ pentru a trimite notificarile în timp real
     public void broadcastNotification(String message) {
         for (WebSocketSession session : sessions) {
             try {

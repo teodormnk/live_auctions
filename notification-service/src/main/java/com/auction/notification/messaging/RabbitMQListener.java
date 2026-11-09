@@ -21,14 +21,24 @@ public class RabbitMQListener {
     @RabbitListener(queues = "notification.auction.ended")
     public void handleAuctionEnded(AuctionEndedEvent event) {
         if (event.getWinnerId() != null) {
-            String message = String.format("Felicitări! Ai câștigat licitația %s cu suma de %s",
+            String winnerMessage = String.format("Felicitări! Ai câștigat licitația %s cu suma de %s",
                     event.getAuctionId(), event.getFinalPrice());
 
-            // 1. Salvează în baza de date
-            notificationService.createNotification(event.getWinnerId(), NotificationType.AUCTION_WON, message);
+            notificationService.createNotification(event.getWinnerId(), NotificationType.AUCTION_WON, winnerMessage);
+            webSocketHandler.broadcastNotification("Către " + event.getWinnerId() + ": " + winnerMessage);
 
-            // 2. Trimite notificarea în timp real către Postman
-            webSocketHandler.broadcastNotification("Către " + event.getWinnerId() + ": " + message);
+            if (event.getSellerId() != null) {
+                String sellerMessage = String.format("Licitația %s s-a încheiat. Câștigător: %s, Preț final: %s",
+                        event.getAuctionId(), event.getWinnerId(), event.getFinalPrice());
+                notificationService.createNotification(event.getSellerId(), NotificationType.AUCTION_WON, sellerMessage);
+                webSocketHandler.broadcastNotification("Către " + event.getSellerId() + ": " + sellerMessage);
+            }
+        } else {
+            if (event.getSellerId() != null) {
+                String noWinnerMessage = String.format("Licitația %s s-a încheiat fără câștigător.", event.getAuctionId());
+                notificationService.createNotification(event.getSellerId(), NotificationType.AUCTION_WON, noWinnerMessage);
+                webSocketHandler.broadcastNotification("Către " + event.getSellerId() + ": " + noWinnerMessage);
+            }
         }
     }
 }

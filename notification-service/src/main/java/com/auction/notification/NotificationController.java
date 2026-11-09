@@ -16,7 +16,6 @@ public class NotificationController {
 
     @GetMapping
     public ResponseEntity<List<Notification>> getNotifications(@RequestHeader("X-User-Id") String userId) {
-        // ID-ul utilizatorului este extras de Gateway din JWT și pasat ca header către microservicii
         List<Notification> notifications = notificationService.getUserNotifications(userId);
         return ResponseEntity.ok(notifications);
     }

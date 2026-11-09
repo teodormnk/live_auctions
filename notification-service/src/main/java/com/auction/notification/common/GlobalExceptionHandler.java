@@ -46,7 +46,6 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.BAD_REQUEST, "Missing header " + ex.getHeaderName(), request, null);
     }
 
-    // Wrong type in a path variable, query param or header, e.g. status=FOO or X-User-Role=GUEST
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<ApiError> handleTypeMismatch(MethodArgumentTypeMismatchException ex, HttpServletRequest request) {
         return build(HttpStatus.BAD_REQUEST, "Invalid value '" + ex.getValue() + "' for " + ex.getName(), request, null);
