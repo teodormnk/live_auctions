@@ -27,6 +27,9 @@ services:
       start_period: 30s
 
   listing-service:
+    build:
+      context: .
+      dockerfile: listing-service/Dockerfile
     image: auction-listing-service:latest
     ports:
       - "8082:8082"
@@ -82,5 +85,46 @@ services:
       retries: 10
       start_period: 30s
 
+  notification-db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: notification_db
+      POSTGRES_USER: notification
+      POSTGRES_PASSWORD: notification
+    volumes:
+      - notification-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U notification -d notification_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  notification-service:
+    build:
+      context: .
+      dockerfile: notification-service/Dockerfile
+    ports:
+      - "8084:8084"
+    environment:
+      DB_URL: jdbc:postgresql://notification-db:5432/notification_db
+      DB_USERNAME: notification
+      DB_PASSWORD: notification
+      RABBITMQ_HOST: rabbitmq
+      EUREKA_URL: http://discovery-server:8761/eureka
+    depends_on:
+      notification-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "-s", "http://localhost:8084/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
 volumes:
   listing-db-data:
+  notification-db-data:

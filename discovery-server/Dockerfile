@@ -12,7 +12,7 @@ RUN mvn -B -pl discovery-server -am dependency:go-offline
 
 COPY discovery-server/src discovery-server/src
 
-RUN mvn -B -pl discovery-server -am clean package -Dskiptests
+RUN mvn -B -pl discovery-server -am clean package -DskipTests
 
 FROM eclipse-temurin:21-jre-jammy
 
