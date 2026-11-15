@@ -139,9 +139,14 @@ services:
     ports:
       - "8081:8081"
     environment:
+      DB_URL: jdbc:postgresql://auth-db:5432/auth_db
+      DB_USERNAME: auth
+      DB_PASSWORD: auth
       EUREKA_ENABLED: "true"
       EUREKA_URL: http://discovery-server:8761/eureka
     depends_on:
+      auth-db:
+        condition: service_healthy
       discovery-server:
         condition: service_healthy
     healthcheck:
@@ -150,6 +155,22 @@ services:
       timeout: 5s
       retries: 10
       start_period: 30s
+
+  auth-db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: auth_db
+      POSTGRES_USER: auth
+      POSTGRES_PASSWORD: auth
+    volumes:
+      - auth-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U auth -d auth_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
 volumes:
   listing-db-data:
   notification-db-data:
+  auth-db-data:
