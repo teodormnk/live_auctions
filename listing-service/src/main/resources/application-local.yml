@@ -17,7 +17,7 @@ listing:
 
 eureka:
   client:
-    # Eureka enabled by default for local dev only; set it to false torun only with Postgresql
+    # Eureka enabled by default for local dev only; set it to false to run only with Postgresql
     enabled: ${EUREKA_ENABLED:true}
     service-url:
       defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
