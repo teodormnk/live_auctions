@@ -4,6 +4,7 @@ import com.auction.notification.NotificationService;
 import com.auction.notification.NotificationType;
 import com.auction.notification.config.NotificationWebSocketHandler;
 import com.auction.notification.dto.AuctionEndedEvent;
+import com.auction.notification.dto.BidderOutbidEvent;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Component;
 
@@ -40,5 +41,13 @@ public class RabbitMQListener {
                 webSocketHandler.broadcastNotification("Către " + event.getSellerId() + ": " + noWinnerMessage);
             }
         }
+    }
+
+    @RabbitListener(queues = "notification.bidder.outbid")
+    public void handleBidderOutbid(BidderOutbidEvent event) {
+        String message = String.format("Ai fost depășit la licitația %s. Noua sumă este %s",
+                event.auctionId(), event.newAmount());
+        notificationService.createNotification(String.valueOf(event.bidderId()), NotificationType.OUTBID, message);
+        webSocketHandler.broadcastNotification("Către " + event.bidderId() + ": " + message);
     }
 }

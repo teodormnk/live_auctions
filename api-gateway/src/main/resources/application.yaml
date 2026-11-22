@@ -14,6 +14,10 @@ spring:
             uri: lb://listing-service
             predicates:
               - Path=/api/auctions/**
+          - id: bidding-service
+            uri: lb://bidding-service
+            predicates:
+              - Path=/api/bids/**
 
 eureka:
   client:

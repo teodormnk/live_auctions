@@ -40,8 +40,8 @@ services:
       DB_PASSWORD: listing
       EUREKA_URL: http://discovery-server:8761/eureka
       RABBITMQ_HOST: rabbitmq
-      RABBITMQ_USERNAME: ${RABBITMQ_USERNAME}
-      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+      RABBITMQ_USERNAME: ${RABBITMQ_USERNAME:-admin}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-auction}
     depends_on:
       postgres:
         condition: service_healthy
@@ -56,11 +56,56 @@ services:
       retries: 10
       start_period: 30s
 
+  bidding-db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: bidding_db
+      POSTGRES_USER: bidding
+      POSTGRES_PASSWORD: bidding
+    volumes:
+      - bidding-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bidding -d bidding_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  bidding-service:
+    build:
+      context: .
+      dockerfile: bidding-service/Dockerfile
+    expose:
+      - "8083"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      DB_URL: jdbc:postgresql://bidding-db:5432/bidding_db
+      DB_USERNAME: bidding
+      DB_PASSWORD: bidding
+      EUREKA_URL: http://discovery-server:8761/eureka
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USERNAME: ${RABBITMQ_USERNAME:-admin}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-auction}
+    depends_on:
+      bidding-db:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      listing-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "-s", "http://localhost:8083/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
   rabbitmq:
     image: rabbitmq:3-management
     environment:
-      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USERNAME}
-      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USERNAME:-admin}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-auction}
     ports:
       - "15672:15672"
     healthcheck:
@@ -82,6 +127,8 @@ services:
       discovery-server:
         condition: service_healthy
       listing-service:
+        condition: service_healthy
+      bidding-service:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "curl", "-f", "-s", "http://localhost:8080/actuator/health"]
@@ -115,8 +162,8 @@ services:
       DB_USERNAME: notification
       DB_PASSWORD: notification
       RABBITMQ_HOST: rabbitmq
-      RABBITMQ_USERNAME: ${RABBITMQ_USERNAME}
-      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+      RABBITMQ_USERNAME: ${RABBITMQ_USERNAME:-admin}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-auction}
       EUREKA_URL: http://discovery-server:8761/eureka
     depends_on:
       notification-db:
@@ -134,4 +181,5 @@ services:
 
 volumes:
   listing-db-data:
+  bidding-db-data:
   notification-db-data:
