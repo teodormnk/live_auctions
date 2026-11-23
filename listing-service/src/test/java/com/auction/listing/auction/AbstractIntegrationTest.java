@@ -22,7 +22,7 @@ import com.auction.listing.events.AuctionEventPublisher;
  * a MutableClock, so each test moves time and calls AuctionLifecycleService itself.
  * Subclasses share one Spring context and one database container.
  */
-@SpringBootTest(properties = "listing.scheduler.enabled=false")
+@SpringBootTest(properties = {"listing.scheduler.enabled=false", "eureka.client.enabled=false"})
 @AutoConfigureMockMvc
 @Import({TestcontainersConfiguration.class, AbstractIntegrationTest.TestClockConfig.class})
 abstract class AbstractIntegrationTest {

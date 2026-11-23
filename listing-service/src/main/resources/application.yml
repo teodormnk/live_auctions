@@ -13,10 +13,18 @@ spring:
   jackson:
     serialization:
       write-dates-as-timestamps: false
+  kafka:
+    producer:
+      # When Kafka is down, give up after a few seconds instead of blocking the scheduler
+      # for the default 60 s per event
+      properties:
+        max.block.ms: 5000
+        request.timeout.ms: 5000
+        delivery.timeout.ms: 10000
 
 listing:
   events:
-    # "log" writes events to the console; "rabbit" sends them to RabbitMQ
+    # "log" writes events to the console; "kafka" sends them to Kafka
     publisher: log
 
 management:
@@ -24,8 +32,3 @@ management:
     web:
       exposure:
         include: health,info
-  health:
-    # Only checked when events go to RabbitMQ (see application-docker.yml); otherwise
-    # /actuator/health would be DOWN whenever no broker is running.
-    rabbit:
-      enabled: false

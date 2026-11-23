@@ -4,12 +4,9 @@ spring:
     url: ${DB_URL:jdbc:postgresql://localhost:5433/listing_db}
     username: ${DB_USERNAME:listing}
     password: ${DB_PASSWORD:listing}
-  # Only used with EVENTS_PUBLISHER=rabbit (broker from docker-compose.local.yml --profile rabbit)
-  rabbitmq:
-    host: ${RABBITMQ_HOST:localhost}
-    port: ${RABBITMQ_PORT:5672}
-    username: ${RABBITMQ_USERNAME:guest}
-    password: ${RABBITMQ_PASSWORD:guest}
+  # Only used with EVENTS_PUBLISHER=kafka (broker from docker-compose.local.yml --profile kafka)
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
 
 listing:
   events:

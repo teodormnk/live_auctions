@@ -12,12 +12,12 @@ cd listing-service && mvn spring-boot:run                             # profile 
 | Env var | Default (`local`) | Meaning |
 |---|---|---|
 | `DB_URL` / `DB_USERNAME` / `DB_PASSWORD` | `jdbc:postgresql://localhost:5433/listing_db`, `listing` / `listing` | Database |
-| `EVENTS_PUBLISHER` | `log` | `log` = events printed as JSON; `rabbit` = sent to RabbitMQ |
-| `RABBITMQ_HOST` / `RABBITMQ_PORT` / `RABBITMQ_USERNAME` / `RABBITMQ_PASSWORD` | `localhost` / `5672` / `guest` / `guest` | Broker (only with `rabbit`) |
-| `EUREKA_ENABLED` / `EUREKA_URL` | `false` / `http://localhost:8761/eureka` | Service discovery |
+| `EVENTS_PUBLISHER` | `log` (`kafka` in the `docker` profile) | `log` = events printed as JSON; `kafka` = sent to Kafka |
+| `KAFKA_BOOTSTRAP_SERVERS` | `localhost:9092` (`kafka:9092` in `docker`) | Kafka broker (only with `kafka`) |
+| `EUREKA_ENABLED` / `EUREKA_URL` | `true` / `http://localhost:8761/eureka` | Service discovery |
 
-For RabbitMQ locally: `docker compose -f listing-service/docker-compose.local.yml --profile rabbit up -d`,
-then run with `EVENTS_PUBLISHER=rabbit`. The management UI is at http://localhost:15672 (guest / guest).
+For Kafka locally: `docker compose -f listing-service/docker-compose.local.yml --profile kafka up -d`,
+then run with `EVENTS_PUBLISHER=kafka`. The compose file shows how to read a topic from the console.
 
 ## REST API
 
@@ -33,20 +33,41 @@ Until auth-service exists, the caller is read from the headers `X-User-Id` and `
 
 Errors are JSON: `{timestamp, status, error, message, path, fieldErrors}` with 400 / 403 / 404 / 409.
 
-## Events (RabbitMQ)
+## Events (Kafka)
 
-listing-service publishes to the **topic exchange `auction.events`** (durable). It does not create
-queues: each consumer declares its own durable queue and binds it with the routing keys it needs.
-Messages sent before a consumer's queue exists are dropped.
+listing-service publishes to two topics, which it creates on startup if they don't exist
+(3 partitions, 1 replica):
 
-Body is JSON (`content_type: application/json`), dates are ISO-8601 UTC strings, and the
-`__TypeId__` header holds the event name. With `@RabbitListener`, Spring maps the body to the
-listener method's parameter type, so a consumer can use its own record with the same fields.
-
-| Routing key | `__TypeId__` | Payload |
+| Topic | Key | Value (JSON string) |
 |---|---|---|
-| `auction.activated` | `AuctionActivated` | `{auctionId, sellerId, title, startPrice, endTime, timestamp}` |
-| `auction.ended` | `AuctionEnded` | `{auctionId, sellerId, title, outcome, winnerId, finalPrice, timestamp}` |
+| `auction.activated` | auction id, e.g. `"12"` | `{auctionId, sellerId, title, startPrice, endTime, timestamp}` |
+| `auction.ended` | auction id | `{auctionId, sellerId, title, outcome, winnerId, finalPrice, timestamp}` |
+
+- The key is the auction id, so all events of one auction go to the same partition and arrive in order.
+- The value is plain JSON with ISO-8601 UTC dates, and there are **no type headers**. A consumer
+  just needs a class with the same fields.
+- Each consumer service reads with its **own consumer group** (e.g. `notification-service`), so every
+  service gets every event. Unlike RabbitMQ, messages sent before a consumer starts are not lost:
+  Kafka keeps them, and a new group can read from the beginning (`auto-offset-reset: earliest`).
+
+Consumer example (Spring Kafka):
+
+```yaml
+spring.kafka:
+  bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+  consumer:
+    group-id: notification-service
+    auto-offset-reset: earliest
+    key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+```
+
+```java
+@Bean RecordMessageConverter jsonConverter() { return new StringJsonMessageConverter(); }  // String -> your record
+
+@KafkaListener(topics = "auction.ended")
+void onAuctionEnded(AuctionEnded event) { ... }   // AuctionEnded = your own record with the same fields
+```
 
 `outcome` is `SOLD` or `NO_WINNER`. For `NO_WINNER`, `winnerId` and `finalPrice` are `null`
 (no bids, or the highest bid was below the reserve price).
@@ -58,9 +79,10 @@ Example `auction.ended`:
 ```
 
 Each event is published once per transition, even with several listing-service instances, because only
-the instance whose conditional UPDATE changes the row publishes. There is no outbox: if the broker is
-down, the event is lost and logged with its full content. Consumers should still be idempotent
-per `auctionId` (e.g. payment-service).
+the instance whose conditional UPDATE changes the row publishes. There is no outbox: if Kafka is
+down, the event is lost and logged with its full content (after about 10 s; the scheduler is not
+blocked meanwhile). Kafka delivers *at least once*, so consumers must be idempotent per `auctionId`
+(e.g. payment-service must not charge twice for the same auction).
 
 ## What listing-service needs from bidding-service
 
