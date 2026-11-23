@@ -9,7 +9,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
-/** Writes events to the log as JSON, for running without RabbitMQ. */
+/** Writes events to the log as JSON, for running without Kafka. */
 @Slf4j
 @Component
 @ConditionalOnProperty(name = "listing.events.publisher", havingValue = "log", matchIfMissing = true)

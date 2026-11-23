@@ -10,11 +10,15 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
+import org.springframework.graphql.server.WebGraphQlHandler;
+import org.springframework.graphql.test.tester.WebGraphQlTester;
+import org.springframework.grpc.test.AutoConfigureInProcessTransport;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import com.auction.listing.MutableClock;
 import com.auction.listing.TestcontainersConfiguration;
 import com.auction.listing.bidding.BiddingClient;
+import com.auction.listing.common.Caller;
 import com.auction.listing.events.AuctionEventPublisher;
 
 /**
@@ -22,8 +26,9 @@ import com.auction.listing.events.AuctionEventPublisher;
  * a MutableClock, so each test moves time and calls AuctionLifecycleService itself.
  * Subclasses share one Spring context and one database container.
  */
-@SpringBootTest(properties = "listing.scheduler.enabled=false")
+@SpringBootTest(properties = {"listing.scheduler.enabled=false", "eureka.client.enabled=false"})
 @AutoConfigureMockMvc
+@AutoConfigureInProcessTransport   // gRPC server and clients talk in memory, no port is opened
 @Import({TestcontainersConfiguration.class, AbstractIntegrationTest.TestClockConfig.class})
 abstract class AbstractIntegrationTest {
 
@@ -44,10 +49,31 @@ abstract class AbstractIntegrationTest {
     @Autowired
     AuctionLifecycleService lifecycleService;
 
+    @Autowired
+    WebGraphQlHandler graphQlHandler;
+
     @BeforeEach
     void resetState() {
         repository.deleteAll();
         clock.set(T0);
+    }
+
+    /**
+     * A GraphQL client that sends the identity headers the API Gateway would set.
+     * It goes through the same handler and interceptors as an HTTP request, without a server.
+     * Pass null to leave a header out.
+     */
+    WebGraphQlTester graphQl(Long userId, String role) {
+        return WebGraphQlTester.builder(graphQlHandler)
+                .headers(headers -> {
+                    if (userId != null) {
+                        headers.add(Caller.USER_ID_HEADER, String.valueOf(userId));
+                    }
+                    if (role != null) {
+                        headers.add(Caller.USER_ROLE_HEADER, role);
+                    }
+                })
+                .build();
     }
 
     @TestConfiguration(proxyBeanMethods = false)

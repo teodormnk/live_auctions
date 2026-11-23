@@ -1,52 +1,98 @@
 # listing-service
 
-Auction CRUD and lifecycle (SCHEDULED → ACTIVE → ENDED). Port **8082**.
+Auctions and their lifecycle (SCHEDULED → ACTIVE → ENDED). Ports: **8082** HTTP (GraphQL API and
+`/actuator/health`), **9082** gRPC.
 
 ## Run locally
 
 ```bash
 docker compose -f listing-service/docker-compose.local.yml up -d     # Postgres on 5433
+mvn -pl contracts install                                             # once, and after every .proto change
 cd listing-service && mvn spring-boot:run                             # profile `local`
 ```
+
+`mvn -pl contracts install` generates the gRPC classes and puts them in your local Maven repository.
+In IntelliJ, run it from the terminal or from the Maven tool window (`contracts` → Lifecycle →
+`install`), then reload the Maven project. IntelliJ's own build doesn't run the `.proto` generator.
+To build or test from the repo root, use `-am`, which builds `contracts` first:
+`mvn -pl listing-service -am test`.
 
 | Env var | Default (`local`) | Meaning |
 |---|---|---|
 | `DB_URL` / `DB_USERNAME` / `DB_PASSWORD` | `jdbc:postgresql://localhost:5433/listing_db`, `listing` / `listing` | Database |
-| `EVENTS_PUBLISHER` | `log` | `log` = events printed as JSON; `rabbit` = sent to RabbitMQ |
-| `RABBITMQ_HOST` / `RABBITMQ_PORT` / `RABBITMQ_USERNAME` / `RABBITMQ_PASSWORD` | `localhost` / `5672` / `guest` / `guest` | Broker (only with `rabbit`) |
-| `EUREKA_ENABLED` / `EUREKA_URL` | `false` / `http://localhost:8761/eureka` | Service discovery |
+| `EVENTS_PUBLISHER` | `log` (`kafka` in the `docker` profile) | `log` = events printed as JSON; `kafka` = sent to Kafka |
+| `KAFKA_BOOTSTRAP_SERVERS` | `localhost:9092` (`kafka:9092` in `docker`) | Kafka broker (only with `kafka`) |
+| `EUREKA_ENABLED` / `EUREKA_URL` | `true` / `http://localhost:8761/eureka` | Service discovery |
 
-For RabbitMQ locally: `docker compose -f listing-service/docker-compose.local.yml --profile rabbit up -d`,
-then run with `EVENTS_PUBLISHER=rabbit`. The management UI is at http://localhost:15672 (guest / guest).
+For Kafka locally: `docker compose -f listing-service/docker-compose.local.yml --profile kafka up -d`,
+then run with `EVENTS_PUBLISHER=kafka`. The compose file shows how to read a topic from the console.
 
-## REST API
+## GraphQL API
 
-Until auth-service exists, the caller is read from the headers `X-User-Id` and `X-User-Role`
-(`BUYER`, `SELLER`, `ADMIN`).
+There is no REST API. Clients send GraphQL to **`POST /api/auctions/graphql`**. That path is under
+the Gateway's existing `/api/auctions/**` route, so it is reachable (with a JWT) at
+`http://localhost:8080/api/auctions/graphql`. The schema, with comments, is in
+`src/main/resources/graphql/auction.graphqls`:
 
-| Method | Path | Notes |
+```graphql
+type Query    { auction(id: ID!): Auction    auctions(status: AuctionStatus): [Auction!]! }
+type Mutation { createAuction(input: CreateAuctionInput!): Auction!    cancelAuction(id: ID!): Auction! }
+```
+
+- **Caller:** the Gateway validates the JWT and sets the `X-User-Id` and `X-User-Role` headers
+  (`BUYER`, `SELLER`, `ADMIN`). Mutations need them; queries don't.
+- **Types:** ids are `ID` (strings in JSON, e.g. `"12"`). Money is the `BigDecimal` scalar (JSON number).
+  Times are the `DateTime` scalar, an ISO-8601 string such as `"2030-01-01T10:00:00Z"`.
+- **Errors:** always HTTP 200 with an `errors` list. `extensions.classification` is `BAD_REQUEST`,
+  `UNAUTHORIZED`, `FORBIDDEN`, `NOT_FOUND` or `CONFLICT`, and `extensions.fieldErrors` lists
+  invalid fields as `{field: message}`. A request that doesn't match the schema at all (wrong type,
+  missing required field, unknown enum value) gets graphql-java's `ValidationError` instead.
+- **Trying it:** with the `local` profile there is an in-browser editor at
+  http://localhost:8082/api/auctions/graphiql. The Postman collection has the `Listings` folder.
+
+```bash
+curl -s localhost:8082/api/auctions/graphql -H 'Content-Type: application/json' \
+  -d '{"query": "{ auctions(status: ACTIVE) { id title endTime currentPrice } }"}'
+```
+
+`/actuator/health` is still served over plain HTTP. It is a monitoring endpoint for the Docker
+healthcheck, not part of the API.
+
+## Events (Kafka)
+
+listing-service publishes to two topics, which it creates on startup if they don't exist
+(3 partitions, 1 replica):
+
+| Topic | Key | Value (JSON string) |
 |---|---|---|
-| `POST` | `/api/auctions` | SELLER only. Times are ISO-8601 UTC, e.g. `2026-11-02T15:00:00Z`. |
-| `GET` | `/api/auctions/{id}` | Used by bidding-service: `status`, `endTime`, `currentPrice`, `minIncrement`, `sellerId`. |
-| `GET` | `/api/auctions?status=ACTIVE` | `status` is optional. |
-| `PATCH` | `/api/auctions/{id}/cancel` | Seller while SCHEDULED; ADMIN also while ACTIVE. |
+| `auction.activated` | auction id, e.g. `"12"` | `{auctionId, sellerId, title, startPrice, endTime, timestamp}` |
+| `auction.ended` | auction id | `{auctionId, sellerId, title, outcome, winnerId, finalPrice, timestamp}` |
 
-Errors are JSON: `{timestamp, status, error, message, path, fieldErrors}` with 400 / 403 / 404 / 409.
+- The key is the auction id, so all events of one auction go to the same partition and arrive in order.
+- The value is plain JSON with ISO-8601 UTC dates, and there are **no type headers**. A consumer
+  just needs a class with the same fields.
+- Each consumer service reads with its **own consumer group** (e.g. `notification-service`), so every
+  service gets every event. Unlike RabbitMQ, messages sent before a consumer starts are not lost:
+  Kafka keeps them, and a new group can read from the beginning (`auto-offset-reset: earliest`).
 
-## Events (RabbitMQ)
+Consumer example (Spring Kafka):
 
-listing-service publishes to the **topic exchange `auction.events`** (durable). It does not create
-queues: each consumer declares its own durable queue and binds it with the routing keys it needs.
-Messages sent before a consumer's queue exists are dropped.
+```yaml
+spring.kafka:
+  bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+  consumer:
+    group-id: notification-service
+    auto-offset-reset: earliest
+    key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+```
 
-Body is JSON (`content_type: application/json`), dates are ISO-8601 UTC strings, and the
-`__TypeId__` header holds the event name. With `@RabbitListener`, Spring maps the body to the
-listener method's parameter type, so a consumer can use its own record with the same fields.
+```java
+@Bean RecordMessageConverter jsonConverter() { return new StringJsonMessageConverter(); }  // String -> your record
 
-| Routing key | `__TypeId__` | Payload |
-|---|---|---|
-| `auction.activated` | `AuctionActivated` | `{auctionId, sellerId, title, startPrice, endTime, timestamp}` |
-| `auction.ended` | `AuctionEnded` | `{auctionId, sellerId, title, outcome, winnerId, finalPrice, timestamp}` |
+@KafkaListener(topics = "auction.ended")
+void onAuctionEnded(AuctionEnded event) { ... }   // AuctionEnded = your own record with the same fields
+```
 
 `outcome` is `SOLD` or `NO_WINNER`. For `NO_WINNER`, `winnerId` and `finalPrice` are `null`
 (no bids, or the highest bid was below the reserve price).
@@ -58,12 +104,30 @@ Example `auction.ended`:
 ```
 
 Each event is published once per transition, even with several listing-service instances, because only
-the instance whose conditional UPDATE changes the row publishes. There is no outbox: if the broker is
-down, the event is lost and logged with its full content. Consumers should still be idempotent
-per `auctionId` (e.g. payment-service).
+the instance whose conditional UPDATE changes the row publishes. There is no outbox: if Kafka is
+down, the event is lost and logged with its full content (after about 10 s; the scheduler is not
+blocked meanwhile). Kafka delivers *at least once*, so consumers must be idempotent per `auctionId`
+(e.g. payment-service must not charge twice for the same auction).
 
-## What listing-service needs from bidding-service
+## gRPC (service to service)
 
-`GET /bids/{auctionId}/highest` (README §4.2) → `{bidderId, amount}` for the highest valid bid,
-or **404** when there are no bids. Until that exists, `StubBiddingClient` reports "no bids", so every
-auction ends with `NO_WINNER`.
+The contracts are in the shared module [`contracts/`](../contracts), which explains how to use them
+from another service.
+
+**Served by listing-service: `ListingService.GetAuction`**, gRPC port **9082** (`listing-service:9082`
+in Docker). It returns `{auctionId, sellerId, status, startPrice, reservePrice, minIncrement,
+startTime, endTime, currentPrice}`, or status `NOT_FOUND`. bidding-service uses it to validate a bid.
+Server reflection is on, so Postman's gRPC client and `grpcurl` can list the methods without the
+`.proto` file.
+
+**Called by listing-service: `BiddingService.GetHighestBid`**, when an auction ends. It expects
+`{found, bidderId, amount}`; `found = false` means nobody bid.
+
+| Env var | Default | Meaning |
+|---|---|---|
+| `BIDDING_CLIENT` | `stub` | `stub` = nobody ever bid (every auction ends `NO_WINNER`); `grpc` = ask bidding-service |
+| `BIDDING_GRPC_ADDRESS` | `static://localhost:9083` (`static://bidding-service:9083` in `docker`) | Where bidding-service's gRPC server is |
+
+Switch `BIDDING_CLIENT` to `grpc` once bidding-service serves `GetHighestBid`. If the call fails
+(bidding-service down, or no answer within 3 s), the auction stays `ACTIVE` and is retried every
+second, so it closes as soon as bidding-service is back.

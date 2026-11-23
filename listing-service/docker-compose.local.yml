@@ -1,7 +1,7 @@
 # For running listing-service alone with the `local` profile.
-#   Postgres only:            docker compose -f listing-service/docker-compose.local.yml up -d
-#   Postgres + RabbitMQ:      docker compose -f listing-service/docker-compose.local.yml --profile rabbit up -d
-#                             (then start the service with EVENTS_PUBLISHER=rabbit)
+#   Postgres only:        docker compose -f listing-service/docker-compose.local.yml up -d
+#   Postgres + Kafka:     docker compose -f listing-service/docker-compose.local.yml --profile kafka up -d
+#                         (then start the service with EVENTS_PUBLISHER=kafka)
 # Port 5433 avoids clashing with a Postgres already installed on the host.
 # The passwords are throwaway defaults for these local containers only.
 services:
@@ -20,14 +20,18 @@ services:
       interval: 5s
       retries: 10
 
-  rabbitmq:
-    image: rabbitmq:3-management
-    profiles: ["rabbit"]
+  # Single Kafka broker in KRaft mode (no ZooKeeper). Its default config already listens
+  # on localhost:9092, which is what the service uses from the host.
+  # Read a topic:  docker compose -f listing-service/docker-compose.local.yml exec kafka \
+  #   /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 \
+  #   --topic auction.ended --from-beginning --property print.key=true
+  kafka:
+    image: apache/kafka:3.9.1
+    profiles: ["kafka"]
     ports:
-      - "5672:5672"
-      - "15672:15672"   # management UI, login guest / guest
+      - "9092:9092"
     healthcheck:
-      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null"]
       interval: 10s
       retries: 10
 

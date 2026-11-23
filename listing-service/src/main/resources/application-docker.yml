@@ -4,20 +4,18 @@ spring:
     url: ${DB_URL}
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
-  rabbitmq:
-    host: ${RABBITMQ_HOST:rabbitmq}
-    port: ${RABBITMQ_PORT:5672}
-    username: ${RABBITMQ_USERNAME:guest}
-    password: ${RABBITMQ_PASSWORD:guest}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:kafka:9092}
+  grpc:
+    client:
+      channels:
+        bidding:
+          # Containers reach each other by service name; Eureka is not used for gRPC
+          address: ${BIDDING_GRPC_ADDRESS:static://bidding-service:9083}
 
 listing:
   events:
-    publisher: ${EVENTS_PUBLISHER:rabbit}
-
-management:
-  health:
-    rabbit:
-      enabled: true
+    publisher: ${EVENTS_PUBLISHER:kafka}
 
 eureka:
   client:
