@@ -7,6 +7,7 @@ COPY discovery-server/pom.xml discovery-server/pom.xml
 COPY listing-service/pom.xml listing-service/pom.xml
 COPY api-gateway/pom.xml api-gateway/pom.xml
 COPY notification-service/pom.xml notification-service/pom.xml
+COPY auth-service/pom.xml auth-service/pom.xml
 
 RUN mvn -B -pl api-gateway -am dependency:go-offline
 
