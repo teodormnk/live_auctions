@@ -239,5 +239,4 @@ volumes:
   listing-db-data:
   bidding-db-data:
   notification-db-data:
-  notification-db-data:
   auth-db-data:
