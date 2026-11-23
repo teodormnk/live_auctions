@@ -5,6 +5,7 @@ WORKDIR /workspace
 COPY pom.xml .
 COPY discovery-server/pom.xml discovery-server/pom.xml
 COPY listing-service/pom.xml listing-service/pom.xml
+COPY bidding-service/pom.xml bidding-service/pom.xml
 COPY api-gateway/pom.xml api-gateway/pom.xml
 COPY notification-service/pom.xml notification-service/pom.xml
 COPY auth-service/pom.xml auth-service/pom.xml

@@ -2,6 +2,9 @@ package com.auction.listing.events;
 
 import java.util.Map;
 
+import org.springframework.amqp.core.Binding;
+import org.springframework.amqp.core.BindingBuilder;
+import org.springframework.amqp.core.Queue;
 import org.springframework.amqp.core.TopicExchange;
 import org.springframework.amqp.support.converter.DefaultJackson2JavaTypeMapper;
 import org.springframework.amqp.support.converter.Jackson2JsonMessageConverter;
@@ -29,6 +32,19 @@ public class RabbitConfig {
         return new TopicExchange(EXCHANGE, true, false);
     }
 
+    @Bean
+    public Queue listingBidPlacedQueue() {
+        return new Queue("listing.bid.placed", true);
+    }
+
+    @Bean
+    public Binding listingBidPlacedBinding(TopicExchange auctionEventsExchange,
+                                           Queue listingBidPlacedQueue) {
+        return BindingBuilder.bind(listingBidPlacedQueue)
+                .to(auctionEventsExchange)
+                .with("bid.placed");
+    }
+
     /*
      * JSON body (dates as ISO strings, via Spring's ObjectMapper). The __TypeId__ header carries
      * a short name ("AuctionEnded") instead of our Java class name, so consumers can map it
@@ -39,7 +55,8 @@ public class RabbitConfig {
         DefaultJackson2JavaTypeMapper typeMapper = new DefaultJackson2JavaTypeMapper();
         typeMapper.setIdClassMapping(Map.of(
                 "AuctionActivated", AuctionActivated.class,
-                "AuctionEnded", AuctionEnded.class));
+                "AuctionEnded", AuctionEnded.class,
+                "BidPlaced", BidPlaced.class));
 
         Jackson2JsonMessageConverter converter = new Jackson2JsonMessageConverter(objectMapper);
         converter.setJavaTypeMapper(typeMapper);

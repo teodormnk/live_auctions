@@ -23,6 +23,7 @@
         <module>discovery-server</module>
         <module>api-gateway</module>
         <module>listing-service</module>
+        <module>bidding-service</module>
         <module>notification-service</module>
         <module>auth-service</module>
     </modules>

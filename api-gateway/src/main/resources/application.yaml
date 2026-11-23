@@ -10,14 +10,22 @@ spring:
       server:
         webflux:
           routes:
-            - id: auth-service
-              uri: lb://auth-service
-              predicates:
-                - Path=/api/auth/**
-            - id: listing-service
-              uri: lb://listing-service
-              predicates:
-                - Path=/api/auctions/**
+          - id: listing-service
+            uri: lb://listing-service
+            predicates:
+              - Path=/api/auctions/**
+          - id: bidding-service
+            uri: lb://bidding-service
+            predicates:
+              - Path=/api/bids/**
+          - id: auth-service
+            uri: lb://auth-service
+            predicates:
+              - Path=/api/auth/**
+          - id: listing-service
+            uri: lb://listing-service
+            predicates:
+              - Path=/api/auctions/**
 
 jwt:
   secret: ${JWT_SECRET}

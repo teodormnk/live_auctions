@@ -51,4 +51,13 @@ public interface AuctionRepository extends JpaRepository<Auction, Long> {
              where a.id = :id and a.status = com.auction.listing.auction.AuctionStatus.ACTIVE
             """)
     int closeIfActive(Long id, AuctionOutcome outcome, Long winnerId, BigDecimal finalPrice);
+
+    @Transactional
+    @Modifying(flushAutomatically = true)
+    @Query("""
+            update Auction a
+               set a.currentPrice = :amount, a.version = a.version + 1
+             where a.id = :id and a.status = com.auction.listing.auction.AuctionStatus.ACTIVE
+            """)
+    int updateCurrentPriceIfActive(Long id, BigDecimal amount);
 }
