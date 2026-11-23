@@ -18,14 +18,14 @@ spring:
             uri: lb://bidding-service
             predicates:
               - Path=/api/bids/**
-            - id: auth-service
-              uri: lb://auth-service
-              predicates:
-                - Path=/api/auth/**
-            - id: listing-service
-              uri: lb://listing-service
-              predicates:
-                - Path=/api/auctions/**
+          - id: auth-service
+            uri: lb://auth-service
+            predicates:
+              - Path=/api/auth/**
+          - id: listing-service
+            uri: lb://listing-service
+            predicates:
+              - Path=/api/auctions/**
 
 jwt:
   secret: ${JWT_SECRET}
