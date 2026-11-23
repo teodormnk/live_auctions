@@ -13,6 +13,21 @@ spring:
   jackson:
     serialization:
       write-dates-as-timestamps: false
+  graphql:
+    http:
+      # Under /api/auctions/** so the API Gateway's existing route (and JWT check) covers it
+      path: /api/auctions/graphql
+  grpc:
+    server:
+      # Convention: gRPC port = HTTP port + 1000 (bidding-service: 8083 -> 9083)
+      port: 9082
+      servlet:
+        # Run gRPC on its own port (Netty) instead of inside Tomcat
+        enabled: false
+    client:
+      channels:
+        bidding:
+          address: ${BIDDING_GRPC_ADDRESS:static://localhost:9083}
   kafka:
     producer:
       # When Kafka is down, give up after a few seconds instead of blocking the scheduler
@@ -26,6 +41,10 @@ listing:
   events:
     # "log" writes events to the console; "kafka" sends them to Kafka
     publisher: log
+  bidding:
+    # "stub": nobody ever bid (every auction ends NO_WINNER);
+    # "grpc": ask bidding-service's GetHighestBid when an auction ends
+    client: ${BIDDING_CLIENT:stub}
 
 management:
   endpoints:

@@ -1,0 +1,24 @@
+// Served by bidding-service on gRPC port 9083 (in Docker: bidding-service:9083).
+// Owner: bidding-service. PROPOSAL from listing-service, to be confirmed by the bidding-service owner.
+syntax = "proto3";
+
+package auction.bidding.v1;
+
+option java_multiple_files = true;
+option java_package = "com.auction.contracts.bidding.v1";
+
+service BiddingService {
+  // The highest valid bid of an auction. listing-service calls it when the auction ends,
+  // to decide the winner. No bids is a normal answer (found = false), not an error.
+  rpc GetHighestBid(GetHighestBidRequest) returns (HighestBidReply);
+}
+
+message GetHighestBidRequest {
+  int64 auction_id = 1;
+}
+
+message HighestBidReply {
+  bool found = 1;      // false when nobody has bid; then the other fields are empty
+  int64 bidder_id = 2;
+  string amount = 3;   // decimal string, e.g. "180.00"
+}

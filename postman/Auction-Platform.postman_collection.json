@@ -31,29 +31,31 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "pm.test('Status is 201', () => pm.response.to.have.status(201));",
-                      "const body = pm.response.json();",
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const res = pm.response.json();",
+                      "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
+                      "const data = res.data.createAuction;",
                       "",
                       "pm.test('Response has every auction field', () => {",
-                      "    pm.expect(body).to.include.keys('id', 'sellerId', 'title', 'description', 'startPrice', 'reservePrice',",
+                      "    pm.expect(data).to.include.keys('id', 'sellerId', 'title', 'description', 'startPrice', 'reservePrice',",
                       "        'minIncrement', 'startTime', 'endTime', 'status', 'currentPrice', 'winnerId', 'outcome', 'createdAt');",
                       "});",
                       "",
                       "pm.test('New auction is SCHEDULED and belongs to the caller', () => {",
-                      "    pm.expect(body.status).to.eql('SCHEDULED');",
-                      "    pm.expect(body.sellerId).to.eql(Number(pm.environment.get('sellerId')));",
+                      "    pm.expect(data.status).to.eql('SCHEDULED');",
+                      "    pm.expect(data.sellerId).to.eql(String(pm.environment.get('sellerId')));",
                       "});",
                       "pm.test('Prices are as sent; currentPrice starts at startPrice', () => {",
-                      "    pm.expect(body.startPrice).to.eql(100);",
-                      "    pm.expect(body.reservePrice).to.eql(150);",
-                      "    pm.expect(body.minIncrement).to.eql(5);",
-                      "    pm.expect(body.currentPrice).to.eql(body.startPrice);",
+                      "    pm.expect(data.startPrice).to.eql(100);",
+                      "    pm.expect(data.reservePrice).to.eql(150);",
+                      "    pm.expect(data.minIncrement).to.eql(5);",
+                      "    pm.expect(data.currentPrice).to.eql(data.startPrice);",
                       "});",
                       "pm.test('No winner or outcome yet', () => {",
-                      "    pm.expect(body.winnerId).to.be.null;",
-                      "    pm.expect(body.outcome).to.be.null;",
+                      "    pm.expect(data.winnerId).to.be.null;",
+                      "    pm.expect(data.outcome).to.be.null;",
                       "});",
-                      "pm.environment.set('auctionId', body.id);"
+                      "pm.environment.set('auctionId', data.id);"
                     ]
                   }
                 }
@@ -74,24 +76,23 @@
                     "value": "application/json"
                   }
                 ],
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "mutation CreateAuction($input: CreateAuctionInput!) {\n  createAuction(input: $input) {\n    id sellerId title description startPrice reservePrice minIncrement startTime endTime status currentPrice winnerId outcome createdAt\n  }\n}",
+                    "variables": "{\n  \"input\": {\n    \"title\": \"Vintage watch\",\n    \"description\": \"Mechanical, 1970s, works fine\",\n    \"startPrice\": 100,\n    \"reservePrice\": 150,\n    \"minIncrement\": 5,\n    \"startTime\": \"{{startTime}}\",\n    \"endTime\": \"{{endTime}}\"\n  }\n}"
+                  }
+                },
                 "url": {
-                  "raw": "{{listingUrl}}/api/auctions",
+                  "raw": "{{listingUrl}}/api/auctions/graphql",
                   "host": [
                     "{{listingUrl}}"
                   ],
                   "path": [
                     "api",
-                    "auctions"
+                    "auctions",
+                    "graphql"
                   ]
-                },
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"title\": \"Vintage watch\",\n  \"description\": \"Mechanical, 1970s, works fine\",\n  \"startPrice\": 100,\n  \"reservePrice\": 150,\n  \"minIncrement\": 5,\n  \"startTime\": \"{{startTime}}\",\n  \"endTime\": \"{{endTime}}\"\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
                 },
                 "description": "Starts in 1 hour, ends in 2 hours. Saves the new id as {{auctionId}}."
               }
@@ -104,35 +105,49 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "pm.test('Status is 200', () => pm.response.to.have.status(200));",
-                      "const body = pm.response.json();",
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const res = pm.response.json();",
+                      "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
+                      "const data = res.data.auction;",
                       "",
                       "pm.test('Response has every auction field', () => {",
-                      "    pm.expect(body).to.include.keys('id', 'sellerId', 'title', 'description', 'startPrice', 'reservePrice',",
+                      "    pm.expect(data).to.include.keys('id', 'sellerId', 'title', 'description', 'startPrice', 'reservePrice',",
                       "        'minIncrement', 'startTime', 'endTime', 'status', 'currentPrice', 'winnerId', 'outcome', 'createdAt');",
                       "});",
                       "",
                       "pm.test('Same auction that was created', () => {",
-                      "    pm.expect(body.id).to.eql(Number(pm.environment.get('auctionId')));",
-                      "    pm.expect(body.title).to.eql('Vintage watch');",
-                      "    pm.expect(body.status).to.eql('SCHEDULED');",
+                      "    pm.expect(data.id).to.eql(String(pm.environment.get('auctionId')));",
+                      "    pm.expect(data.title).to.eql('Vintage watch');",
+                      "    pm.expect(data.status).to.eql('SCHEDULED');",
                       "});"
                     ]
                   }
                 }
               ],
               "request": {
-                "method": "GET",
-                "header": [],
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "query GetAuction($id: ID!) {\n  auction(id: $id) {\n    id sellerId title description startPrice reservePrice minIncrement startTime endTime status currentPrice winnerId outcome createdAt\n  }\n}",
+                    "variables": "{\n  \"id\": \"{{auctionId}}\"\n}"
+                  }
+                },
                 "url": {
-                  "raw": "{{listingUrl}}/api/auctions/{{auctionId}}",
+                  "raw": "{{listingUrl}}/api/auctions/graphql",
                   "host": [
                     "{{listingUrl}}"
                   ],
                   "path": [
                     "api",
                     "auctions",
-                    "{{auctionId}}"
+                    "graphql"
                   ]
                 }
               }
@@ -145,27 +160,43 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "pm.test('Status is 200', () => pm.response.to.have.status(200));",
-                      "const body = pm.response.json();",
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const res = pm.response.json();",
+                      "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
+                      "const data = res.data.auctions;",
+                      "",
                       "pm.test('Returns an array that contains the new auction', () => {",
-                      "    pm.expect(body).to.be.an('array');",
-                      "    pm.expect(body.map(a => a.id)).to.include(Number(pm.environment.get('auctionId')));",
+                      "    pm.expect(data).to.be.an('array');",
+                      "    pm.expect(data.map(a => a.id)).to.include(String(pm.environment.get('auctionId')));",
                       "});"
                     ]
                   }
                 }
               ],
               "request": {
-                "method": "GET",
-                "header": [],
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "query ListAuctions($status: AuctionStatus) {\n  auctions(status: $status) {\n    id\n    title\n    status\n    startTime\n    endTime\n  }\n}",
+                    "variables": "{}"
+                  }
+                },
                 "url": {
-                  "raw": "{{listingUrl}}/api/auctions",
+                  "raw": "{{listingUrl}}/api/auctions/graphql",
                   "host": [
                     "{{listingUrl}}"
                   ],
                   "path": [
                     "api",
-                    "auctions"
+                    "auctions",
+                    "graphql"
                   ]
                 }
               }
@@ -178,33 +209,43 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "pm.test('Status is 200', () => pm.response.to.have.status(200));",
-                      "const body = pm.response.json();",
-                      "pm.test('Every auction is SCHEDULED', () => body.forEach(a => pm.expect(a.status).to.eql('SCHEDULED')));",
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const res = pm.response.json();",
+                      "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
+                      "const data = res.data.auctions;",
+                      "",
+                      "pm.test('Every auction is SCHEDULED', () => data.forEach(a => pm.expect(a.status).to.eql('SCHEDULED')));",
                       "pm.test('Contains the new auction', () => {",
-                      "    pm.expect(body.map(a => a.id)).to.include(Number(pm.environment.get('auctionId')));",
+                      "    pm.expect(data.map(a => a.id)).to.include(String(pm.environment.get('auctionId')));",
                       "});"
                     ]
                   }
                 }
               ],
               "request": {
-                "method": "GET",
-                "header": [],
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "query ListAuctions($status: AuctionStatus) {\n  auctions(status: $status) {\n    id\n    title\n    status\n    startTime\n    endTime\n  }\n}",
+                    "variables": "{\n  \"status\": \"SCHEDULED\"\n}"
+                  }
+                },
                 "url": {
-                  "raw": "{{listingUrl}}/api/auctions?status=SCHEDULED",
+                  "raw": "{{listingUrl}}/api/auctions/graphql",
                   "host": [
                     "{{listingUrl}}"
                   ],
                   "path": [
                     "api",
-                    "auctions"
-                  ],
-                  "query": [
-                    {
-                      "key": "status",
-                      "value": "SCHEDULED"
-                    }
+                    "auctions",
+                    "graphql"
                   ]
                 }
               }
@@ -217,15 +258,18 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "pm.test('Status is 200', () => pm.response.to.have.status(200));",
-                      "const body = pm.response.json();",
-                      "pm.test('Auction is CANCELLED', () => pm.expect(body.status).to.eql('CANCELLED'));"
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const res = pm.response.json();",
+                      "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
+                      "const data = res.data.cancelAuction;",
+                      "",
+                      "pm.test('Auction is CANCELLED', () => pm.expect(data.status).to.eql('CANCELLED'));"
                     ]
                   }
                 }
               ],
               "request": {
-                "method": "PATCH",
+                "method": "POST",
                 "header": [
                   {
                     "key": "X-User-Id",
@@ -234,42 +278,53 @@
                   {
                     "key": "X-User-Role",
                     "value": "SELLER"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
                   }
                 ],
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "mutation CancelAuction($id: ID!) {\n  cancelAuction(id: $id) {\n    id\n    status\n  }\n}",
+                    "variables": "{\n  \"id\": \"{{auctionId}}\"\n}"
+                  }
+                },
                 "url": {
-                  "raw": "{{listingUrl}}/api/auctions/{{auctionId}}/cancel",
+                  "raw": "{{listingUrl}}/api/auctions/graphql",
                   "host": [
                     "{{listingUrl}}"
                   ],
                   "path": [
                     "api",
                     "auctions",
-                    "{{auctionId}}",
-                    "cancel"
+                    "graphql"
                   ]
                 }
               }
             },
             {
-              "name": "Cancel again -> 409",
+              "name": "Cancel again -> CONFLICT",
               "event": [
                 {
                   "listen": "test",
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "pm.test('Status is 409', () => pm.response.to.have.status(409));",
-                      "const body = pm.response.json();",
-                      "pm.test('Error body has status, error, message and path', () => {",
-                      "    pm.expect(body.status).to.eql(409);",
-                      "    pm.expect(body).to.include.keys('timestamp', 'error', 'message', 'path');",
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const res = pm.response.json();",
+                      "pm.test('One error classified CONFLICT', () => {",
+                      "    pm.expect(res.errors, 'errors').to.have.lengthOf(1);",
+                      "    pm.expect(res.errors[0].extensions.classification).to.eql('CONFLICT');",
+                      "    pm.expect(res.errors[0].message).to.be.a('string').and.not.empty;",
                       "});"
                     ]
                   }
                 }
               ],
               "request": {
-                "method": "PATCH",
+                "method": "POST",
                 "header": [
                   {
                     "key": "X-User-Id",
@@ -278,18 +333,28 @@
                   {
                     "key": "X-User-Role",
                     "value": "SELLER"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
                   }
                 ],
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "mutation CancelAuction($id: ID!) {\n  cancelAuction(id: $id) {\n    id\n    status\n  }\n}",
+                    "variables": "{\n  \"id\": \"{{auctionId}}\"\n}"
+                  }
+                },
                 "url": {
-                  "raw": "{{listingUrl}}/api/auctions/{{auctionId}}/cancel",
+                  "raw": "{{listingUrl}}/api/auctions/graphql",
                   "host": [
                     "{{listingUrl}}"
                   ],
                   "path": [
                     "api",
                     "auctions",
-                    "{{auctionId}}",
-                    "cancel"
+                    "graphql"
                   ]
                 }
               }
@@ -301,7 +366,7 @@
           "name": "2. Negative cases",
           "item": [
             {
-              "name": "Create: startTime in the past -> 400",
+              "name": "Create: startTime in the past -> BAD_REQUEST",
               "event": [
                 {
                   "listen": "prerequest",
@@ -319,13 +384,16 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "pm.test('Status is 400', () => pm.response.to.have.status(400));",
-                      "const body = pm.response.json();",
-                      "pm.test('Error body has status, error, message and path', () => {",
-                      "    pm.expect(body.status).to.eql(400);",
-                      "    pm.expect(body).to.include.keys('timestamp', 'error', 'message', 'path');",
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const res = pm.response.json();",
+                      "pm.test('One error classified BAD_REQUEST', () => {",
+                      "    pm.expect(res.errors, 'errors').to.have.lengthOf(1);",
+                      "    pm.expect(res.errors[0].extensions.classification).to.eql('BAD_REQUEST');",
+                      "    pm.expect(res.errors[0].message).to.be.a('string').and.not.empty;",
                       "});",
-                      "pm.test('fieldErrors mentions startTime', () => pm.expect(body.fieldErrors).to.have.property('startTime'));"
+                      "pm.test('fieldErrors mentions startTime', () => {",
+                      "    pm.expect(res.errors[0].extensions.fieldErrors).to.have.property('startTime');",
+                      "});"
                     ]
                   }
                 }
@@ -346,29 +414,28 @@
                     "value": "application/json"
                   }
                 ],
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "mutation CreateAuction($input: CreateAuctionInput!) {\n  createAuction(input: $input) {\n    id sellerId title description startPrice reservePrice minIncrement startTime endTime status currentPrice winnerId outcome createdAt\n  }\n}",
+                    "variables": "{\n  \"input\": {\n    \"title\": \"Vintage watch\",\n    \"description\": \"Mechanical, 1970s, works fine\",\n    \"startPrice\": 100,\n    \"reservePrice\": 150,\n    \"minIncrement\": 5,\n    \"startTime\": \"{{startTime}}\",\n    \"endTime\": \"{{endTime}}\"\n  }\n}"
+                  }
+                },
                 "url": {
-                  "raw": "{{listingUrl}}/api/auctions",
+                  "raw": "{{listingUrl}}/api/auctions/graphql",
                   "host": [
                     "{{listingUrl}}"
                   ],
                   "path": [
                     "api",
-                    "auctions"
+                    "auctions",
+                    "graphql"
                   ]
-                },
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"title\": \"Vintage watch\",\n  \"description\": \"Mechanical, 1970s, works fine\",\n  \"startPrice\": 100,\n  \"reservePrice\": 150,\n  \"minIncrement\": 5,\n  \"startTime\": \"{{startTime}}\",\n  \"endTime\": \"{{endTime}}\"\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
                 }
               }
             },
             {
-              "name": "Create: endTime before startTime -> 400",
+              "name": "Create: endTime before startTime -> BAD_REQUEST",
               "event": [
                 {
                   "listen": "prerequest",
@@ -386,13 +453,16 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "pm.test('Status is 400', () => pm.response.to.have.status(400));",
-                      "const body = pm.response.json();",
-                      "pm.test('Error body has status, error, message and path', () => {",
-                      "    pm.expect(body.status).to.eql(400);",
-                      "    pm.expect(body).to.include.keys('timestamp', 'error', 'message', 'path');",
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const res = pm.response.json();",
+                      "pm.test('One error classified BAD_REQUEST', () => {",
+                      "    pm.expect(res.errors, 'errors').to.have.lengthOf(1);",
+                      "    pm.expect(res.errors[0].extensions.classification).to.eql('BAD_REQUEST');",
+                      "    pm.expect(res.errors[0].message).to.be.a('string').and.not.empty;",
                       "});",
-                      "pm.test('fieldErrors mentions endTime', () => pm.expect(body.fieldErrors).to.have.property('endTime'));"
+                      "pm.test('fieldErrors mentions endTime', () => {",
+                      "    pm.expect(res.errors[0].extensions.fieldErrors).to.have.property('endTime');",
+                      "});"
                     ]
                   }
                 }
@@ -413,29 +483,28 @@
                     "value": "application/json"
                   }
                 ],
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "mutation CreateAuction($input: CreateAuctionInput!) {\n  createAuction(input: $input) {\n    id sellerId title description startPrice reservePrice minIncrement startTime endTime status currentPrice winnerId outcome createdAt\n  }\n}",
+                    "variables": "{\n  \"input\": {\n    \"title\": \"Vintage watch\",\n    \"description\": \"Mechanical, 1970s, works fine\",\n    \"startPrice\": 100,\n    \"reservePrice\": 150,\n    \"minIncrement\": 5,\n    \"startTime\": \"{{startTime}}\",\n    \"endTime\": \"{{endTime}}\"\n  }\n}"
+                  }
+                },
                 "url": {
-                  "raw": "{{listingUrl}}/api/auctions",
+                  "raw": "{{listingUrl}}/api/auctions/graphql",
                   "host": [
                     "{{listingUrl}}"
                   ],
                   "path": [
                     "api",
-                    "auctions"
+                    "auctions",
+                    "graphql"
                   ]
-                },
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"title\": \"Vintage watch\",\n  \"description\": \"Mechanical, 1970s, works fine\",\n  \"startPrice\": 100,\n  \"reservePrice\": 150,\n  \"minIncrement\": 5,\n  \"startTime\": \"{{startTime}}\",\n  \"endTime\": \"{{endTime}}\"\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
                 }
               }
             },
             {
-              "name": "Create: endTime equal to startTime -> 400",
+              "name": "Create: endTime equal to startTime -> BAD_REQUEST",
               "event": [
                 {
                   "listen": "prerequest",
@@ -453,13 +522,16 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "pm.test('Status is 400', () => pm.response.to.have.status(400));",
-                      "const body = pm.response.json();",
-                      "pm.test('Error body has status, error, message and path', () => {",
-                      "    pm.expect(body.status).to.eql(400);",
-                      "    pm.expect(body).to.include.keys('timestamp', 'error', 'message', 'path');",
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const res = pm.response.json();",
+                      "pm.test('One error classified BAD_REQUEST', () => {",
+                      "    pm.expect(res.errors, 'errors').to.have.lengthOf(1);",
+                      "    pm.expect(res.errors[0].extensions.classification).to.eql('BAD_REQUEST');",
+                      "    pm.expect(res.errors[0].message).to.be.a('string').and.not.empty;",
                       "});",
-                      "pm.test('fieldErrors mentions endTime', () => pm.expect(body.fieldErrors).to.have.property('endTime'));"
+                      "pm.test('fieldErrors mentions endTime', () => {",
+                      "    pm.expect(res.errors[0].extensions.fieldErrors).to.have.property('endTime');",
+                      "});"
                     ]
                   }
                 }
@@ -480,29 +552,28 @@
                     "value": "application/json"
                   }
                 ],
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "mutation CreateAuction($input: CreateAuctionInput!) {\n  createAuction(input: $input) {\n    id sellerId title description startPrice reservePrice minIncrement startTime endTime status currentPrice winnerId outcome createdAt\n  }\n}",
+                    "variables": "{\n  \"input\": {\n    \"title\": \"Vintage watch\",\n    \"description\": \"Mechanical, 1970s, works fine\",\n    \"startPrice\": 100,\n    \"reservePrice\": 150,\n    \"minIncrement\": 5,\n    \"startTime\": \"{{startTime}}\",\n    \"endTime\": \"{{endTime}}\"\n  }\n}"
+                  }
+                },
                 "url": {
-                  "raw": "{{listingUrl}}/api/auctions",
+                  "raw": "{{listingUrl}}/api/auctions/graphql",
                   "host": [
                     "{{listingUrl}}"
                   ],
                   "path": [
                     "api",
-                    "auctions"
+                    "auctions",
+                    "graphql"
                   ]
-                },
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"title\": \"Vintage watch\",\n  \"description\": \"Mechanical, 1970s, works fine\",\n  \"startPrice\": 100,\n  \"reservePrice\": 150,\n  \"minIncrement\": 5,\n  \"startTime\": \"{{startTime}}\",\n  \"endTime\": \"{{endTime}}\"\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
                 }
               }
             },
             {
-              "name": "Create: reservePrice below startPrice -> 400",
+              "name": "Create: reservePrice below startPrice -> BAD_REQUEST",
               "event": [
                 {
                   "listen": "prerequest",
@@ -520,13 +591,16 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "pm.test('Status is 400', () => pm.response.to.have.status(400));",
-                      "const body = pm.response.json();",
-                      "pm.test('Error body has status, error, message and path', () => {",
-                      "    pm.expect(body.status).to.eql(400);",
-                      "    pm.expect(body).to.include.keys('timestamp', 'error', 'message', 'path');",
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const res = pm.response.json();",
+                      "pm.test('One error classified BAD_REQUEST', () => {",
+                      "    pm.expect(res.errors, 'errors').to.have.lengthOf(1);",
+                      "    pm.expect(res.errors[0].extensions.classification).to.eql('BAD_REQUEST');",
+                      "    pm.expect(res.errors[0].message).to.be.a('string').and.not.empty;",
                       "});",
-                      "pm.test('fieldErrors mentions reservePrice', () => pm.expect(body.fieldErrors).to.have.property('reservePrice'));"
+                      "pm.test('fieldErrors mentions reservePrice', () => {",
+                      "    pm.expect(res.errors[0].extensions.fieldErrors).to.have.property('reservePrice');",
+                      "});"
                     ]
                   }
                 }
@@ -547,44 +621,55 @@
                     "value": "application/json"
                   }
                 ],
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "mutation CreateAuction($input: CreateAuctionInput!) {\n  createAuction(input: $input) {\n    id sellerId title description startPrice reservePrice minIncrement startTime endTime status currentPrice winnerId outcome createdAt\n  }\n}",
+                    "variables": "{\n  \"input\": {\n    \"title\": \"Vintage watch\",\n    \"description\": \"Mechanical, 1970s, works fine\",\n    \"startPrice\": 100,\n    \"reservePrice\": 50,\n    \"minIncrement\": 5,\n    \"startTime\": \"{{startTime}}\",\n    \"endTime\": \"{{endTime}}\"\n  }\n}"
+                  }
+                },
                 "url": {
-                  "raw": "{{listingUrl}}/api/auctions",
+                  "raw": "{{listingUrl}}/api/auctions/graphql",
                   "host": [
                     "{{listingUrl}}"
                   ],
                   "path": [
                     "api",
-                    "auctions"
+                    "auctions",
+                    "graphql"
                   ]
-                },
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"title\": \"Vintage watch\",\n  \"description\": \"Mechanical, 1970s, works fine\",\n  \"startPrice\": 100,\n  \"reservePrice\": 50,\n  \"minIncrement\": 5,\n  \"startTime\": \"{{startTime}}\",\n  \"endTime\": \"{{endTime}}\"\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
                 }
               }
             },
             {
-              "name": "Create: missing and invalid fields -> 400",
+              "name": "Create: invalid field values -> BAD_REQUEST",
               "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const now = Date.now();",
+                      "pm.variables.set('startTime', new Date(now + 3600 * 1000).toISOString());",
+                      "pm.variables.set('endTime', new Date(now + 7200 * 1000).toISOString());"
+                    ]
+                  }
+                },
                 {
                   "listen": "test",
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "pm.test('Status is 400', () => pm.response.to.have.status(400));",
-                      "const body = pm.response.json();",
-                      "pm.test('Error body has status, error, message and path', () => {",
-                      "    pm.expect(body.status).to.eql(400);",
-                      "    pm.expect(body).to.include.keys('timestamp', 'error', 'message', 'path');",
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const res = pm.response.json();",
+                      "pm.test('One error classified BAD_REQUEST', () => {",
+                      "    pm.expect(res.errors, 'errors').to.have.lengthOf(1);",
+                      "    pm.expect(res.errors[0].extensions.classification).to.eql('BAD_REQUEST');",
+                      "    pm.expect(res.errors[0].message).to.be.a('string').and.not.empty;",
                       "});",
                       "",
                       "pm.test('Every bad field is reported', () => {",
-                      "    pm.expect(body.fieldErrors).to.include.keys('title', 'startPrice', 'reservePrice', 'startTime', 'endTime');",
+                      "    pm.expect(res.errors[0].extensions.fieldErrors).to.include.keys('title', 'startPrice', 'minIncrement');",
                       "});"
                     ]
                   }
@@ -606,84 +691,28 @@
                     "value": "application/json"
                   }
                 ],
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "mutation CreateAuction($input: CreateAuctionInput!) {\n  createAuction(input: $input) {\n    id sellerId title description startPrice reservePrice minIncrement startTime endTime status currentPrice winnerId outcome createdAt\n  }\n}",
+                    "variables": "{\n  \"input\": {\n    \"title\": \"\",\n    \"description\": \"Mechanical, 1970s, works fine\",\n    \"startPrice\": -5,\n    \"reservePrice\": 150,\n    \"minIncrement\": \"1.001\",\n    \"startTime\": \"{{startTime}}\",\n    \"endTime\": \"{{endTime}}\"\n  }\n}"
+                  }
+                },
                 "url": {
-                  "raw": "{{listingUrl}}/api/auctions",
+                  "raw": "{{listingUrl}}/api/auctions/graphql",
                   "host": [
                     "{{listingUrl}}"
                   ],
                   "path": [
                     "api",
-                    "auctions"
+                    "auctions",
+                    "graphql"
                   ]
-                },
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"title\": \"\",\n  \"startPrice\": -5,\n  \"minIncrement\": 5\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
                 }
               }
             },
             {
-              "name": "Create: malformed date -> 400",
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test('Status is 400', () => pm.response.to.have.status(400));",
-                      "const body = pm.response.json();",
-                      "pm.test('Error body has status, error, message and path', () => {",
-                      "    pm.expect(body.status).to.eql(400);",
-                      "    pm.expect(body).to.include.keys('timestamp', 'error', 'message', 'path');",
-                      "});"
-                    ]
-                  }
-                }
-              ],
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "X-User-Id",
-                    "value": "{{sellerId}}"
-                  },
-                  {
-                    "key": "X-User-Role",
-                    "value": "SELLER"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "url": {
-                  "raw": "{{listingUrl}}/api/auctions",
-                  "host": [
-                    "{{listingUrl}}"
-                  ],
-                  "path": [
-                    "api",
-                    "auctions"
-                  ]
-                },
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"title\": \"Vintage watch\",\n  \"description\": \"Mechanical, 1970s, works fine\",\n  \"startPrice\": 100,\n  \"reservePrice\": 150,\n  \"minIncrement\": 5,\n  \"startTime\": \"tomorrow\",\n  \"endTime\": \"later\"\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                }
-              }
-            },
-            {
-              "name": "Create as BUYER -> 403",
+              "name": "Create: missing required field -> schema error",
               "event": [
                 {
                   "listen": "prerequest",
@@ -701,11 +730,135 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "pm.test('Status is 403', () => pm.response.to.have.status(403));",
-                      "const body = pm.response.json();",
-                      "pm.test('Error body has status, error, message and path', () => {",
-                      "    pm.expect(body.status).to.eql(403);",
-                      "    pm.expect(body).to.include.keys('timestamp', 'error', 'message', 'path');",
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const res = pm.response.json();",
+                      "pm.test('Rejected by the schema', () => {",
+                      "    pm.expect(res.errors, 'errors').to.have.lengthOf(1);",
+                      "    pm.expect(res.errors[0].extensions.classification).to.eql('ValidationError');",
+                      "    pm.expect(res.errors[0].message).to.include('reservePrice');",
+                      "});",
+                      "pm.test('Nothing was executed', () => pm.expect(res.data).to.be.undefined);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "X-User-Id",
+                    "value": "{{sellerId}}"
+                  },
+                  {
+                    "key": "X-User-Role",
+                    "value": "SELLER"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "mutation CreateAuction($input: CreateAuctionInput!) {\n  createAuction(input: $input) {\n    id sellerId title description startPrice reservePrice minIncrement startTime endTime status currentPrice winnerId outcome createdAt\n  }\n}",
+                    "variables": "{\n  \"input\": {\n    \"title\": \"Vintage watch\",\n    \"description\": \"Mechanical, 1970s, works fine\",\n    \"startPrice\": 100,\n    \"minIncrement\": 5,\n    \"startTime\": \"{{startTime}}\",\n    \"endTime\": \"{{endTime}}\"\n  }\n}"
+                  }
+                },
+                "url": {
+                  "raw": "{{listingUrl}}/api/auctions/graphql",
+                  "host": [
+                    "{{listingUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auctions",
+                    "graphql"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Create: malformed date -> schema error",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const res = pm.response.json();",
+                      "pm.test('Rejected by the schema', () => {",
+                      "    pm.expect(res.errors, 'errors').to.have.lengthOf(1);",
+                      "    pm.expect(res.errors[0].extensions.classification).to.eql('ValidationError');",
+                      "    pm.expect(res.errors[0].message).to.include('DateTime');",
+                      "});",
+                      "pm.test('Nothing was executed', () => pm.expect(res.data).to.be.undefined);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "X-User-Id",
+                    "value": "{{sellerId}}"
+                  },
+                  {
+                    "key": "X-User-Role",
+                    "value": "SELLER"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "mutation CreateAuction($input: CreateAuctionInput!) {\n  createAuction(input: $input) {\n    id sellerId title description startPrice reservePrice minIncrement startTime endTime status currentPrice winnerId outcome createdAt\n  }\n}",
+                    "variables": "{\n  \"input\": {\n    \"title\": \"Vintage watch\",\n    \"description\": \"Mechanical, 1970s, works fine\",\n    \"startPrice\": 100,\n    \"reservePrice\": 150,\n    \"minIncrement\": 5,\n    \"startTime\": \"tomorrow\",\n    \"endTime\": \"later\"\n  }\n}"
+                  }
+                },
+                "url": {
+                  "raw": "{{listingUrl}}/api/auctions/graphql",
+                  "host": [
+                    "{{listingUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auctions",
+                    "graphql"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Create as BUYER -> FORBIDDEN",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const now = Date.now();",
+                      "pm.variables.set('startTime', new Date(now + 3600 * 1000).toISOString());",
+                      "pm.variables.set('endTime', new Date(now + 7200 * 1000).toISOString());"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const res = pm.response.json();",
+                      "pm.test('One error classified FORBIDDEN', () => {",
+                      "    pm.expect(res.errors, 'errors').to.have.lengthOf(1);",
+                      "    pm.expect(res.errors[0].extensions.classification).to.eql('FORBIDDEN');",
+                      "    pm.expect(res.errors[0].message).to.be.a('string').and.not.empty;",
                       "});"
                     ]
                   }
@@ -727,29 +880,28 @@
                     "value": "application/json"
                   }
                 ],
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "mutation CreateAuction($input: CreateAuctionInput!) {\n  createAuction(input: $input) {\n    id sellerId title description startPrice reservePrice minIncrement startTime endTime status currentPrice winnerId outcome createdAt\n  }\n}",
+                    "variables": "{\n  \"input\": {\n    \"title\": \"Vintage watch\",\n    \"description\": \"Mechanical, 1970s, works fine\",\n    \"startPrice\": 100,\n    \"reservePrice\": 150,\n    \"minIncrement\": 5,\n    \"startTime\": \"{{startTime}}\",\n    \"endTime\": \"{{endTime}}\"\n  }\n}"
+                  }
+                },
                 "url": {
-                  "raw": "{{listingUrl}}/api/auctions",
+                  "raw": "{{listingUrl}}/api/auctions/graphql",
                   "host": [
                     "{{listingUrl}}"
                   ],
                   "path": [
                     "api",
-                    "auctions"
+                    "auctions",
+                    "graphql"
                   ]
-                },
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"title\": \"Vintage watch\",\n  \"description\": \"Mechanical, 1970s, works fine\",\n  \"startPrice\": 100,\n  \"reservePrice\": 150,\n  \"minIncrement\": 5,\n  \"startTime\": \"{{startTime}}\",\n  \"endTime\": \"{{endTime}}\"\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
                 }
               }
             },
             {
-              "name": "Create without X-User-Id -> 400",
+              "name": "Create without X-User-Id -> UNAUTHORIZED",
               "event": [
                 {
                   "listen": "prerequest",
@@ -767,14 +919,15 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "pm.test('Status is 400', () => pm.response.to.have.status(400));",
-                      "const body = pm.response.json();",
-                      "pm.test('Error body has status, error, message and path', () => {",
-                      "    pm.expect(body.status).to.eql(400);",
-                      "    pm.expect(body).to.include.keys('timestamp', 'error', 'message', 'path');",
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const res = pm.response.json();",
+                      "pm.test('One error classified UNAUTHORIZED', () => {",
+                      "    pm.expect(res.errors, 'errors').to.have.lengthOf(1);",
+                      "    pm.expect(res.errors[0].extensions.classification).to.eql('UNAUTHORIZED');",
+                      "    pm.expect(res.errors[0].message).to.be.a('string').and.not.empty;",
                       "});",
                       "",
-                      "pm.test('Message names the missing header', () => pm.expect(body.message).to.include('X-User-Id'));"
+                      "pm.test('Message names the headers', () => pm.expect(res.errors[0].message).to.include('X-User-Id'));"
                     ]
                   }
                 }
@@ -791,29 +944,28 @@
                     "value": "application/json"
                   }
                 ],
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "mutation CreateAuction($input: CreateAuctionInput!) {\n  createAuction(input: $input) {\n    id sellerId title description startPrice reservePrice minIncrement startTime endTime status currentPrice winnerId outcome createdAt\n  }\n}",
+                    "variables": "{\n  \"input\": {\n    \"title\": \"Vintage watch\",\n    \"description\": \"Mechanical, 1970s, works fine\",\n    \"startPrice\": 100,\n    \"reservePrice\": 150,\n    \"minIncrement\": 5,\n    \"startTime\": \"{{startTime}}\",\n    \"endTime\": \"{{endTime}}\"\n  }\n}"
+                  }
+                },
                 "url": {
-                  "raw": "{{listingUrl}}/api/auctions",
+                  "raw": "{{listingUrl}}/api/auctions/graphql",
                   "host": [
                     "{{listingUrl}}"
                   ],
                   "path": [
                     "api",
-                    "auctions"
+                    "auctions",
+                    "graphql"
                   ]
-                },
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"title\": \"Vintage watch\",\n  \"description\": \"Mechanical, 1970s, works fine\",\n  \"startPrice\": 100,\n  \"reservePrice\": 150,\n  \"minIncrement\": 5,\n  \"startTime\": \"{{startTime}}\",\n  \"endTime\": \"{{endTime}}\"\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
                 }
               }
             },
             {
-              "name": "Create with unknown role -> 400",
+              "name": "Create with unknown role -> UNAUTHORIZED",
               "event": [
                 {
                   "listen": "prerequest",
@@ -831,11 +983,12 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "pm.test('Status is 400', () => pm.response.to.have.status(400));",
-                      "const body = pm.response.json();",
-                      "pm.test('Error body has status, error, message and path', () => {",
-                      "    pm.expect(body.status).to.eql(400);",
-                      "    pm.expect(body).to.include.keys('timestamp', 'error', 'message', 'path');",
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const res = pm.response.json();",
+                      "pm.test('One error classified UNAUTHORIZED', () => {",
+                      "    pm.expect(res.errors, 'errors').to.have.lengthOf(1);",
+                      "    pm.expect(res.errors[0].extensions.classification).to.eql('UNAUTHORIZED');",
+                      "    pm.expect(res.errors[0].message).to.be.a('string').and.not.empty;",
                       "});"
                     ]
                   }
@@ -857,96 +1010,166 @@
                     "value": "application/json"
                   }
                 ],
-                "url": {
-                  "raw": "{{listingUrl}}/api/auctions",
-                  "host": [
-                    "{{listingUrl}}"
-                  ],
-                  "path": [
-                    "api",
-                    "auctions"
-                  ]
-                },
                 "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"title\": \"Vintage watch\",\n  \"description\": \"Mechanical, 1970s, works fine\",\n  \"startPrice\": 100,\n  \"reservePrice\": 150,\n  \"minIncrement\": 5,\n  \"startTime\": \"{{startTime}}\",\n  \"endTime\": \"{{endTime}}\"\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "mutation CreateAuction($input: CreateAuctionInput!) {\n  createAuction(input: $input) {\n    id sellerId title description startPrice reservePrice minIncrement startTime endTime status currentPrice winnerId outcome createdAt\n  }\n}",
+                    "variables": "{\n  \"input\": {\n    \"title\": \"Vintage watch\",\n    \"description\": \"Mechanical, 1970s, works fine\",\n    \"startPrice\": 100,\n    \"reservePrice\": 150,\n    \"minIncrement\": 5,\n    \"startTime\": \"{{startTime}}\",\n    \"endTime\": \"{{endTime}}\"\n  }\n}"
                   }
-                }
-              }
-            },
-            {
-              "name": "Get unknown id -> 404",
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test('Status is 404', () => pm.response.to.have.status(404));",
-                      "const body = pm.response.json();",
-                      "pm.test('Error body has status, error, message and path', () => {",
-                      "    pm.expect(body.status).to.eql(404);",
-                      "    pm.expect(body).to.include.keys('timestamp', 'error', 'message', 'path');",
-                      "});"
-                    ]
-                  }
-                }
-              ],
-              "request": {
-                "method": "GET",
-                "header": [],
+                },
                 "url": {
-                  "raw": "{{listingUrl}}/api/auctions/999999999",
+                  "raw": "{{listingUrl}}/api/auctions/graphql",
                   "host": [
                     "{{listingUrl}}"
                   ],
                   "path": [
                     "api",
                     "auctions",
-                    "999999999"
+                    "graphql"
                   ]
                 }
               }
             },
             {
-              "name": "List with unknown status -> 400",
+              "name": "Get unknown id -> NOT_FOUND",
               "event": [
                 {
                   "listen": "test",
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "pm.test('Status is 400', () => pm.response.to.have.status(400));",
-                      "const body = pm.response.json();",
-                      "pm.test('Error body has status, error, message and path', () => {",
-                      "    pm.expect(body.status).to.eql(400);",
-                      "    pm.expect(body).to.include.keys('timestamp', 'error', 'message', 'path');",
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const res = pm.response.json();",
+                      "pm.test('One error classified NOT_FOUND', () => {",
+                      "    pm.expect(res.errors, 'errors').to.have.lengthOf(1);",
+                      "    pm.expect(res.errors[0].extensions.classification).to.eql('NOT_FOUND');",
+                      "    pm.expect(res.errors[0].message).to.be.a('string').and.not.empty;",
+                      "});",
+                      "",
+                      "pm.test('data.auction is null', () => pm.expect(res.data.auction).to.be.null);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "query GetAuction($id: ID!) {\n  auction(id: $id) {\n    id sellerId title description startPrice reservePrice minIncrement startTime endTime status currentPrice winnerId outcome createdAt\n  }\n}",
+                    "variables": "{\n  \"id\": \"999999999\"\n}"
+                  }
+                },
+                "url": {
+                  "raw": "{{listingUrl}}/api/auctions/graphql",
+                  "host": [
+                    "{{listingUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auctions",
+                    "graphql"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Get non-numeric id -> BAD_REQUEST",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const res = pm.response.json();",
+                      "pm.test('One error classified BAD_REQUEST', () => {",
+                      "    pm.expect(res.errors, 'errors').to.have.lengthOf(1);",
+                      "    pm.expect(res.errors[0].extensions.classification).to.eql('BAD_REQUEST');",
+                      "    pm.expect(res.errors[0].message).to.be.a('string').and.not.empty;",
                       "});"
                     ]
                   }
                 }
               ],
               "request": {
-                "method": "GET",
-                "header": [],
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "query GetAuction($id: ID!) {\n  auction(id: $id) {\n    id sellerId title description startPrice reservePrice minIncrement startTime endTime status currentPrice winnerId outcome createdAt\n  }\n}",
+                    "variables": "{\n  \"id\": \"abc\"\n}"
+                  }
+                },
                 "url": {
-                  "raw": "{{listingUrl}}/api/auctions?status=FOO",
+                  "raw": "{{listingUrl}}/api/auctions/graphql",
                   "host": [
                     "{{listingUrl}}"
                   ],
                   "path": [
                     "api",
-                    "auctions"
+                    "auctions",
+                    "graphql"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "List with unknown status -> schema error",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const res = pm.response.json();",
+                      "pm.test('Rejected by the schema', () => {",
+                      "    pm.expect(res.errors, 'errors').to.have.lengthOf(1);",
+                      "    pm.expect(res.errors[0].extensions.classification).to.eql('ValidationError');",
+                      "    pm.expect(res.errors[0].message).to.include('FOO');",
+                      "});",
+                      "pm.test('Nothing was executed', () => pm.expect(res.data).to.be.undefined);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "query ListAuctions($status: AuctionStatus) {\n  auctions(status: $status) {\n    id\n    title\n    status\n    startTime\n    endTime\n  }\n}",
+                    "variables": "{\n  \"status\": \"FOO\"\n}"
+                  }
+                },
+                "url": {
+                  "raw": "{{listingUrl}}/api/auctions/graphql",
+                  "host": [
+                    "{{listingUrl}}"
                   ],
-                  "query": [
-                    {
-                      "key": "status",
-                      "value": "FOO"
-                    }
+                  "path": [
+                    "api",
+                    "auctions",
+                    "graphql"
                   ]
                 }
               }
@@ -970,8 +1193,11 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "pm.test('Status is 201', () => pm.response.to.have.status(201));",
-                      "pm.environment.set('auctionId', pm.response.json().id);"
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const res = pm.response.json();",
+                      "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
+                      "const data = res.data.createAuction;",
+                      "pm.environment.set('auctionId', data.id);"
                     ]
                   }
                 }
@@ -992,47 +1218,47 @@
                     "value": "application/json"
                   }
                 ],
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "mutation CreateAuction($input: CreateAuctionInput!) {\n  createAuction(input: $input) {\n    id sellerId title description startPrice reservePrice minIncrement startTime endTime status currentPrice winnerId outcome createdAt\n  }\n}",
+                    "variables": "{\n  \"input\": {\n    \"title\": \"Vintage watch\",\n    \"description\": \"Mechanical, 1970s, works fine\",\n    \"startPrice\": 100,\n    \"reservePrice\": 150,\n    \"minIncrement\": 5,\n    \"startTime\": \"{{startTime}}\",\n    \"endTime\": \"{{endTime}}\"\n  }\n}"
+                  }
+                },
                 "url": {
-                  "raw": "{{listingUrl}}/api/auctions",
+                  "raw": "{{listingUrl}}/api/auctions/graphql",
                   "host": [
                     "{{listingUrl}}"
                   ],
                   "path": [
                     "api",
-                    "auctions"
+                    "auctions",
+                    "graphql"
                   ]
-                },
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"title\": \"Vintage watch\",\n  \"description\": \"Mechanical, 1970s, works fine\",\n  \"startPrice\": 100,\n  \"reservePrice\": 150,\n  \"minIncrement\": 5,\n  \"startTime\": \"{{startTime}}\",\n  \"endTime\": \"{{endTime}}\"\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
                 }
               }
             },
             {
-              "name": "Cancel by another seller -> 403",
+              "name": "Cancel by another seller -> FORBIDDEN",
               "event": [
                 {
                   "listen": "test",
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "pm.test('Status is 403', () => pm.response.to.have.status(403));",
-                      "const body = pm.response.json();",
-                      "pm.test('Error body has status, error, message and path', () => {",
-                      "    pm.expect(body.status).to.eql(403);",
-                      "    pm.expect(body).to.include.keys('timestamp', 'error', 'message', 'path');",
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const res = pm.response.json();",
+                      "pm.test('One error classified FORBIDDEN', () => {",
+                      "    pm.expect(res.errors, 'errors').to.have.lengthOf(1);",
+                      "    pm.expect(res.errors[0].extensions.classification).to.eql('FORBIDDEN');",
+                      "    pm.expect(res.errors[0].message).to.be.a('string').and.not.empty;",
                       "});"
                     ]
                   }
                 }
               ],
               "request": {
-                "method": "PATCH",
+                "method": "POST",
                 "header": [
                   {
                     "key": "X-User-Id",
@@ -1041,42 +1267,53 @@
                   {
                     "key": "X-User-Role",
                     "value": "SELLER"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
                   }
                 ],
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "mutation CancelAuction($id: ID!) {\n  cancelAuction(id: $id) {\n    id\n    status\n  }\n}",
+                    "variables": "{\n  \"id\": \"{{auctionId}}\"\n}"
+                  }
+                },
                 "url": {
-                  "raw": "{{listingUrl}}/api/auctions/{{auctionId}}/cancel",
+                  "raw": "{{listingUrl}}/api/auctions/graphql",
                   "host": [
                     "{{listingUrl}}"
                   ],
                   "path": [
                     "api",
                     "auctions",
-                    "{{auctionId}}",
-                    "cancel"
+                    "graphql"
                   ]
                 }
               }
             },
             {
-              "name": "Cancel by a buyer -> 403",
+              "name": "Cancel by a buyer -> FORBIDDEN",
               "event": [
                 {
                   "listen": "test",
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "pm.test('Status is 403', () => pm.response.to.have.status(403));",
-                      "const body = pm.response.json();",
-                      "pm.test('Error body has status, error, message and path', () => {",
-                      "    pm.expect(body.status).to.eql(403);",
-                      "    pm.expect(body).to.include.keys('timestamp', 'error', 'message', 'path');",
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const res = pm.response.json();",
+                      "pm.test('One error classified FORBIDDEN', () => {",
+                      "    pm.expect(res.errors, 'errors').to.have.lengthOf(1);",
+                      "    pm.expect(res.errors[0].extensions.classification).to.eql('FORBIDDEN');",
+                      "    pm.expect(res.errors[0].message).to.be.a('string').and.not.empty;",
                       "});"
                     ]
                   }
                 }
               ],
               "request": {
-                "method": "PATCH",
+                "method": "POST",
                 "header": [
                   {
                     "key": "X-User-Id",
@@ -1085,42 +1322,53 @@
                   {
                     "key": "X-User-Role",
                     "value": "BUYER"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
                   }
                 ],
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "mutation CancelAuction($id: ID!) {\n  cancelAuction(id: $id) {\n    id\n    status\n  }\n}",
+                    "variables": "{\n  \"id\": \"{{auctionId}}\"\n}"
+                  }
+                },
                 "url": {
-                  "raw": "{{listingUrl}}/api/auctions/{{auctionId}}/cancel",
+                  "raw": "{{listingUrl}}/api/auctions/graphql",
                   "host": [
                     "{{listingUrl}}"
                   ],
                   "path": [
                     "api",
                     "auctions",
-                    "{{auctionId}}",
-                    "cancel"
+                    "graphql"
                   ]
                 }
               }
             },
             {
-              "name": "Cancel unknown id -> 404",
+              "name": "Cancel unknown id -> NOT_FOUND",
               "event": [
                 {
                   "listen": "test",
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "pm.test('Status is 404', () => pm.response.to.have.status(404));",
-                      "const body = pm.response.json();",
-                      "pm.test('Error body has status, error, message and path', () => {",
-                      "    pm.expect(body.status).to.eql(404);",
-                      "    pm.expect(body).to.include.keys('timestamp', 'error', 'message', 'path');",
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const res = pm.response.json();",
+                      "pm.test('One error classified NOT_FOUND', () => {",
+                      "    pm.expect(res.errors, 'errors').to.have.lengthOf(1);",
+                      "    pm.expect(res.errors[0].extensions.classification).to.eql('NOT_FOUND');",
+                      "    pm.expect(res.errors[0].message).to.be.a('string').and.not.empty;",
                       "});"
                     ]
                   }
                 }
               ],
               "request": {
-                "method": "PATCH",
+                "method": "POST",
                 "header": [
                   {
                     "key": "X-User-Id",
@@ -1129,38 +1377,52 @@
                   {
                     "key": "X-User-Role",
                     "value": "ADMIN"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
                   }
                 ],
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "mutation CancelAuction($id: ID!) {\n  cancelAuction(id: $id) {\n    id\n    status\n  }\n}",
+                    "variables": "{\n  \"id\": \"999999999\"\n}"
+                  }
+                },
                 "url": {
-                  "raw": "{{listingUrl}}/api/auctions/999999999/cancel",
+                  "raw": "{{listingUrl}}/api/auctions/graphql",
                   "host": [
                     "{{listingUrl}}"
                   ],
                   "path": [
                     "api",
                     "auctions",
-                    "999999999",
-                    "cancel"
+                    "graphql"
                   ]
                 }
               }
             },
             {
-              "name": "Cancel by ADMIN (not the seller) -> 200",
+              "name": "Cancel by ADMIN (not the seller) -> CANCELLED",
               "event": [
                 {
                   "listen": "test",
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "pm.test('Status is 200', () => pm.response.to.have.status(200));",
-                      "pm.test('Auction is CANCELLED', () => pm.expect(pm.response.json().status).to.eql('CANCELLED'));"
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const res = pm.response.json();",
+                      "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
+                      "const data = res.data.cancelAuction;",
+                      "",
+                      "pm.test('Auction is CANCELLED', () => pm.expect(data.status).to.eql('CANCELLED'));"
                     ]
                   }
                 }
               ],
               "request": {
-                "method": "PATCH",
+                "method": "POST",
                 "header": [
                   {
                     "key": "X-User-Id",
@@ -1169,24 +1431,34 @@
                   {
                     "key": "X-User-Role",
                     "value": "ADMIN"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
                   }
                 ],
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "mutation CancelAuction($id: ID!) {\n  cancelAuction(id: $id) {\n    id\n    status\n  }\n}",
+                    "variables": "{\n  \"id\": \"{{auctionId}}\"\n}"
+                  }
+                },
                 "url": {
-                  "raw": "{{listingUrl}}/api/auctions/{{auctionId}}/cancel",
+                  "raw": "{{listingUrl}}/api/auctions/graphql",
                   "host": [
                     "{{listingUrl}}"
                   ],
                   "path": [
                     "api",
                     "auctions",
-                    "{{auctionId}}",
-                    "cancel"
+                    "graphql"
                   ]
                 }
               }
             }
           ],
-          "description": "Bad input, wrong caller and unknown ids. Each error must come back as the JSON error body."
+          "description": "Bad input, wrong caller and unknown ids. Errors come back with HTTP 200 and an `errors` list:\n- `extensions.classification` is BAD_REQUEST, UNAUTHORIZED, FORBIDDEN, NOT_FOUND or CONFLICT (`ValidationError` when the request doesn't even match the schema)\n- `extensions.fieldErrors` lists invalid fields as {field: message}"
         },
         {
           "name": "3. Short auction (SCHEDULED -> ACTIVE -> ENDED)",
@@ -1210,12 +1482,15 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "pm.test('Status is 201', () => pm.response.to.have.status(201));",
-                      "const body = pm.response.json();",
-                      "pm.test('Starts as SCHEDULED', () => pm.expect(body.status).to.eql('SCHEDULED'));",
-                      "pm.environment.set('shortAuctionId', body.id);",
-                      "pm.environment.set('shortStartTime', body.startTime);",
-                      "pm.environment.set('shortEndTime', body.endTime);"
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const res = pm.response.json();",
+                      "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
+                      "const data = res.data.createAuction;",
+                      "",
+                      "pm.test('Starts as SCHEDULED', () => pm.expect(data.status).to.eql('SCHEDULED'));",
+                      "pm.environment.set('shortAuctionId', data.id);",
+                      "pm.environment.set('shortStartTime', data.startTime);",
+                      "pm.environment.set('shortEndTime', data.endTime);"
                     ]
                   }
                 }
@@ -1236,24 +1511,23 @@
                     "value": "application/json"
                   }
                 ],
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "mutation CreateAuction($input: CreateAuctionInput!) {\n  createAuction(input: $input) {\n    id sellerId title description startPrice reservePrice minIncrement startTime endTime status currentPrice winnerId outcome createdAt\n  }\n}",
+                    "variables": "{\n  \"input\": {\n    \"title\": \"Vintage watch\",\n    \"description\": \"Mechanical, 1970s, works fine\",\n    \"startPrice\": 100,\n    \"reservePrice\": 150,\n    \"minIncrement\": 5,\n    \"startTime\": \"{{startTime}}\",\n    \"endTime\": \"{{endTime}}\"\n  }\n}"
+                  }
+                },
                 "url": {
-                  "raw": "{{listingUrl}}/api/auctions",
+                  "raw": "{{listingUrl}}/api/auctions/graphql",
                   "host": [
                     "{{listingUrl}}"
                   ],
                   "path": [
                     "api",
-                    "auctions"
+                    "auctions",
+                    "graphql"
                   ]
-                },
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"title\": \"Vintage watch\",\n  \"description\": \"Mechanical, 1970s, works fine\",\n  \"startPrice\": 100,\n  \"reservePrice\": 150,\n  \"minIncrement\": 5,\n  \"startTime\": \"{{startTime}}\",\n  \"endTime\": \"{{endTime}}\"\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
                 }
               }
             },
@@ -1265,24 +1539,40 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "pm.test('Status is 200', () => pm.response.to.have.status(200));",
-                      "pm.test('Still SCHEDULED', () => pm.expect(pm.response.json().status).to.eql('SCHEDULED'));"
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const res = pm.response.json();",
+                      "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
+                      "const data = res.data.auction;",
+                      "",
+                      "pm.test('Still SCHEDULED', () => pm.expect(data.status).to.eql('SCHEDULED'));"
                     ]
                   }
                 }
               ],
               "request": {
-                "method": "GET",
-                "header": [],
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "query GetAuction($id: ID!) {\n  auction(id: $id) {\n    id sellerId title description startPrice reservePrice minIncrement startTime endTime status currentPrice winnerId outcome createdAt\n  }\n}",
+                    "variables": "{\n  \"id\": \"{{shortAuctionId}}\"\n}"
+                  }
+                },
                 "url": {
-                  "raw": "{{listingUrl}}/api/auctions/{{shortAuctionId}}",
+                  "raw": "{{listingUrl}}/api/auctions/graphql",
                   "host": [
                     "{{listingUrl}}"
                   ],
                   "path": [
                     "api",
                     "auctions",
-                    "{{shortAuctionId}}"
+                    "graphql"
                   ]
                 }
               }
@@ -1307,25 +1597,40 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "pm.test('Status is 200', () => pm.response.to.have.status(200));",
-                      "const body = pm.response.json();",
-                      "pm.test('Scheduler activated it', () => pm.expect(body.status).to.eql('ACTIVE'));"
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const res = pm.response.json();",
+                      "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
+                      "const data = res.data.auction;",
+                      "",
+                      "pm.test('Scheduler activated it', () => pm.expect(data.status).to.eql('ACTIVE'));"
                     ]
                   }
                 }
               ],
               "request": {
-                "method": "GET",
-                "header": [],
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "query GetAuction($id: ID!) {\n  auction(id: $id) {\n    id sellerId title description startPrice reservePrice minIncrement startTime endTime status currentPrice winnerId outcome createdAt\n  }\n}",
+                    "variables": "{\n  \"id\": \"{{shortAuctionId}}\"\n}"
+                  }
+                },
                 "url": {
-                  "raw": "{{listingUrl}}/api/auctions/{{shortAuctionId}}",
+                  "raw": "{{listingUrl}}/api/auctions/graphql",
                   "host": [
                     "{{listingUrl}}"
                   ],
                   "path": [
                     "api",
                     "auctions",
-                    "{{shortAuctionId}}"
+                    "graphql"
                   ]
                 },
                 "description": "Waits until startTime + 2 s before sending."
@@ -1339,55 +1644,67 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const res = pm.response.json();",
+                      "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
+                      "const data = res.data.auctions;",
+                      "",
                       "pm.test('Contains the short auction', () => {",
-                      "    pm.expect(pm.response.json().map(a => a.id)).to.include(Number(pm.environment.get('shortAuctionId')));",
+                      "    pm.expect(data.map(a => a.id)).to.include(String(pm.environment.get('shortAuctionId')));",
                       "});"
                     ]
                   }
                 }
               ],
               "request": {
-                "method": "GET",
-                "header": [],
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "query ListAuctions($status: AuctionStatus) {\n  auctions(status: $status) {\n    id\n    title\n    status\n    startTime\n    endTime\n  }\n}",
+                    "variables": "{\n  \"status\": \"ACTIVE\"\n}"
+                  }
+                },
                 "url": {
-                  "raw": "{{listingUrl}}/api/auctions?status=ACTIVE",
+                  "raw": "{{listingUrl}}/api/auctions/graphql",
                   "host": [
                     "{{listingUrl}}"
                   ],
                   "path": [
                     "api",
-                    "auctions"
-                  ],
-                  "query": [
-                    {
-                      "key": "status",
-                      "value": "ACTIVE"
-                    }
+                    "auctions",
+                    "graphql"
                   ]
                 }
               }
             },
             {
-              "name": "Seller cannot cancel an ACTIVE auction -> 403",
+              "name": "Seller cannot cancel an ACTIVE auction -> FORBIDDEN",
               "event": [
                 {
                   "listen": "test",
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "pm.test('Status is 403', () => pm.response.to.have.status(403));",
-                      "const body = pm.response.json();",
-                      "pm.test('Error body has status, error, message and path', () => {",
-                      "    pm.expect(body.status).to.eql(403);",
-                      "    pm.expect(body).to.include.keys('timestamp', 'error', 'message', 'path');",
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const res = pm.response.json();",
+                      "pm.test('One error classified FORBIDDEN', () => {",
+                      "    pm.expect(res.errors, 'errors').to.have.lengthOf(1);",
+                      "    pm.expect(res.errors[0].extensions.classification).to.eql('FORBIDDEN');",
+                      "    pm.expect(res.errors[0].message).to.be.a('string').and.not.empty;",
                       "});"
                     ]
                   }
                 }
               ],
               "request": {
-                "method": "PATCH",
+                "method": "POST",
                 "header": [
                   {
                     "key": "X-User-Id",
@@ -1396,18 +1713,28 @@
                   {
                     "key": "X-User-Role",
                     "value": "SELLER"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
                   }
                 ],
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "mutation CancelAuction($id: ID!) {\n  cancelAuction(id: $id) {\n    id\n    status\n  }\n}",
+                    "variables": "{\n  \"id\": \"{{shortAuctionId}}\"\n}"
+                  }
+                },
                 "url": {
-                  "raw": "{{listingUrl}}/api/auctions/{{shortAuctionId}}/cancel",
+                  "raw": "{{listingUrl}}/api/auctions/graphql",
                   "host": [
                     "{{listingUrl}}"
                   ],
                   "path": [
                     "api",
                     "auctions",
-                    "{{shortAuctionId}}",
-                    "cancel"
+                    "graphql"
                   ]
                 }
               }
@@ -1432,16 +1759,19 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "pm.test('Status is 200', () => pm.response.to.have.status(200));",
-                      "const body = pm.response.json();",
-                      "pm.test('Scheduler closed it', () => pm.expect(body.status).to.eql('ENDED'));",
-                      "pm.test('Outcome is set', () => pm.expect(body.outcome).to.be.oneOf(['SOLD', 'NO_WINNER']));",
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const res = pm.response.json();",
+                      "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
+                      "const data = res.data.auction;",
+                      "",
+                      "pm.test('Scheduler closed it', () => pm.expect(data.status).to.eql('ENDED'));",
+                      "pm.test('Outcome is set', () => pm.expect(data.outcome).to.be.oneOf(['SOLD', 'NO_WINNER']));",
                       "pm.test('winnerId is set only when SOLD', () => {",
-                      "    if (body.outcome === 'SOLD') {",
-                      "        pm.expect(body.winnerId).to.not.be.null;",
-                      "        pm.expect(body.currentPrice).to.be.at.least(body.reservePrice);",
+                      "    if (data.outcome === 'SOLD') {",
+                      "        pm.expect(data.winnerId).to.not.be.null;",
+                      "        pm.expect(data.currentPrice).to.be.at.least(data.reservePrice);",
                       "    } else {",
-                      "        pm.expect(body.winnerId).to.be.null;",
+                      "        pm.expect(data.winnerId).to.be.null;",
                       "    }",
                       "});"
                     ]
@@ -1449,20 +1779,32 @@
                 }
               ],
               "request": {
-                "method": "GET",
-                "header": [],
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "query GetAuction($id: ID!) {\n  auction(id: $id) {\n    id sellerId title description startPrice reservePrice minIncrement startTime endTime status currentPrice winnerId outcome createdAt\n  }\n}",
+                    "variables": "{\n  \"id\": \"{{shortAuctionId}}\"\n}"
+                  }
+                },
                 "url": {
-                  "raw": "{{listingUrl}}/api/auctions/{{shortAuctionId}}",
+                  "raw": "{{listingUrl}}/api/auctions/graphql",
                   "host": [
                     "{{listingUrl}}"
                   ],
                   "path": [
                     "api",
                     "auctions",
-                    "{{shortAuctionId}}"
+                    "graphql"
                   ]
                 },
-                "description": "Waits until endTime + 2 s before sending. Until bidding-service exists nobody can bid, so the outcome is NO_WINNER."
+                "description": "Waits until endTime + 2 s before sending. Until bidding-service answers over gRPC nobody can win, so the outcome is NO_WINNER."
               }
             },
             {
@@ -1473,55 +1815,67 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const res = pm.response.json();",
+                      "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
+                      "const data = res.data.auctions;",
+                      "",
                       "pm.test('Contains the short auction', () => {",
-                      "    pm.expect(pm.response.json().map(a => a.id)).to.include(Number(pm.environment.get('shortAuctionId')));",
+                      "    pm.expect(data.map(a => a.id)).to.include(String(pm.environment.get('shortAuctionId')));",
                       "});"
                     ]
                   }
                 }
               ],
               "request": {
-                "method": "GET",
-                "header": [],
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "query ListAuctions($status: AuctionStatus) {\n  auctions(status: $status) {\n    id\n    title\n    status\n    startTime\n    endTime\n  }\n}",
+                    "variables": "{\n  \"status\": \"ENDED\"\n}"
+                  }
+                },
                 "url": {
-                  "raw": "{{listingUrl}}/api/auctions?status=ENDED",
+                  "raw": "{{listingUrl}}/api/auctions/graphql",
                   "host": [
                     "{{listingUrl}}"
                   ],
                   "path": [
                     "api",
-                    "auctions"
-                  ],
-                  "query": [
-                    {
-                      "key": "status",
-                      "value": "ENDED"
-                    }
+                    "auctions",
+                    "graphql"
                   ]
                 }
               }
             },
             {
-              "name": "Cancel an ENDED auction -> 409",
+              "name": "Cancel an ENDED auction -> CONFLICT",
               "event": [
                 {
                   "listen": "test",
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "pm.test('Status is 409', () => pm.response.to.have.status(409));",
-                      "const body = pm.response.json();",
-                      "pm.test('Error body has status, error, message and path', () => {",
-                      "    pm.expect(body.status).to.eql(409);",
-                      "    pm.expect(body).to.include.keys('timestamp', 'error', 'message', 'path');",
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const res = pm.response.json();",
+                      "pm.test('One error classified CONFLICT', () => {",
+                      "    pm.expect(res.errors, 'errors').to.have.lengthOf(1);",
+                      "    pm.expect(res.errors[0].extensions.classification).to.eql('CONFLICT');",
+                      "    pm.expect(res.errors[0].message).to.be.a('string').and.not.empty;",
                       "});"
                     ]
                   }
                 }
               ],
               "request": {
-                "method": "PATCH",
+                "method": "POST",
                 "header": [
                   {
                     "key": "X-User-Id",
@@ -1530,18 +1884,28 @@
                   {
                     "key": "X-User-Role",
                     "value": "ADMIN"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
                   }
                 ],
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "mutation CancelAuction($id: ID!) {\n  cancelAuction(id: $id) {\n    id\n    status\n  }\n}",
+                    "variables": "{\n  \"id\": \"{{shortAuctionId}}\"\n}"
+                  }
+                },
                 "url": {
-                  "raw": "{{listingUrl}}/api/auctions/{{shortAuctionId}}/cancel",
+                  "raw": "{{listingUrl}}/api/auctions/graphql",
                   "host": [
                     "{{listingUrl}}"
                   ],
                   "path": [
                     "api",
                     "auctions",
-                    "{{shortAuctionId}}",
-                    "cancel"
+                    "graphql"
                   ]
                 }
               }
@@ -1550,7 +1914,7 @@
           "description": "Takes about 35 seconds: the waiting requests pause until the scheduler should have acted."
         }
       ],
-      "description": "listing-service: auction CRUD and lifecycle.\n\nRequests use {{listingUrl}}. Until the API Gateway exists it points straight at listing-service (http://localhost:8082); afterwards set it to {{baseUrl}}.\n\nUntil auth-service exists the caller is sent as the X-User-Id / X-User-Role headers. The Bearer {{token}} is already attached for when the Gateway starts checking it.",
+      "description": "listing-service GraphQL API (there is no REST API). Every request is a POST to {{listingUrl}}/api/auctions/graphql; the schema is listing-service/src/main/resources/graphql/auction.graphqls. With the `local` profile you can also try queries in the browser at http://localhost:8082/api/auctions/graphiql.\n\n{{listingUrl}} points straight at listing-service (http://localhost:8082) and the caller is sent as the X-User-Id / X-User-Role headers. To go through the API Gateway instead, set listingUrl to {{baseUrl}} and put a JWT from auth-service in {{token}}: the Gateway then sets those headers itself from the token and ignores the ones sent here.",
       "auth": {
         "type": "bearer",
         "bearer": [

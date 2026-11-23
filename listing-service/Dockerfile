@@ -3,14 +3,18 @@ FROM maven:3.9-eclipse-temurin-21 AS build
 WORKDIR /workspace
 
 COPY pom.xml .
+COPY contracts/pom.xml contracts/pom.xml
 COPY discovery-server/pom.xml discovery-server/pom.xml
 COPY listing-service/pom.xml listing-service/pom.xml
 COPY api-gateway/pom.xml api-gateway/pom.xml
 COPY notification-service/pom.xml notification-service/pom.xml
 COPY auth-service/pom.xml auth-service/pom.xml
 
-RUN mvn -B -pl listing-service -am dependency:go-offline
+# com.auction:contracts is built below from source, so don't try to download it here
+RUN mvn -B -pl listing-service -am dependency:go-offline -DexcludeGroupIds=com.auction
 
+# listing-service needs the .proto files: Maven generates the gRPC classes from them
+COPY contracts/src contracts/src
 COPY listing-service/src listing-service/src
 
 RUN mvn -B -pl listing-service -am clean package -DskipTests
@@ -23,6 +27,7 @@ WORKDIR /app
 
 COPY --from=build /workspace/listing-service/target/listing-service-*.jar app.jar
 
-EXPOSE 8082
+# 8082 = HTTP (GraphQL + /actuator/health), 9082 = gRPC
+EXPOSE 8082 9082
 
 ENTRYPOINT ["java", "-jar", "app.jar"]

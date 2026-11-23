@@ -1,13 +1,21 @@
 # listing-service
 
-Auction CRUD and lifecycle (SCHEDULED → ACTIVE → ENDED). Port **8082**.
+Auctions and their lifecycle (SCHEDULED → ACTIVE → ENDED). Ports: **8082** HTTP (GraphQL API and
+`/actuator/health`), **9082** gRPC.
 
 ## Run locally
 
 ```bash
 docker compose -f listing-service/docker-compose.local.yml up -d     # Postgres on 5433
+mvn -pl contracts install                                             # once, and after every .proto change
 cd listing-service && mvn spring-boot:run                             # profile `local`
 ```
+
+`mvn -pl contracts install` generates the gRPC classes and puts them in your local Maven repository.
+In IntelliJ, run it from the terminal or from the Maven tool window (`contracts` → Lifecycle →
+`install`), then reload the Maven project. IntelliJ's own build doesn't run the `.proto` generator.
+To build or test from the repo root, use `-am`, which builds `contracts` first:
+`mvn -pl listing-service -am test`.
 
 | Env var | Default (`local`) | Meaning |
 |---|---|---|
@@ -19,19 +27,36 @@ cd listing-service && mvn spring-boot:run                             # profile 
 For Kafka locally: `docker compose -f listing-service/docker-compose.local.yml --profile kafka up -d`,
 then run with `EVENTS_PUBLISHER=kafka`. The compose file shows how to read a topic from the console.
 
-## REST API
+## GraphQL API
 
-Until auth-service exists, the caller is read from the headers `X-User-Id` and `X-User-Role`
-(`BUYER`, `SELLER`, `ADMIN`).
+There is no REST API. Clients send GraphQL to **`POST /api/auctions/graphql`**. That path is under
+the Gateway's existing `/api/auctions/**` route, so it is reachable (with a JWT) at
+`http://localhost:8080/api/auctions/graphql`. The schema, with comments, is in
+`src/main/resources/graphql/auction.graphqls`:
 
-| Method | Path | Notes |
-|---|---|---|
-| `POST` | `/api/auctions` | SELLER only. Times are ISO-8601 UTC, e.g. `2026-11-02T15:00:00Z`. |
-| `GET` | `/api/auctions/{id}` | Used by bidding-service: `status`, `endTime`, `currentPrice`, `minIncrement`, `sellerId`. |
-| `GET` | `/api/auctions?status=ACTIVE` | `status` is optional. |
-| `PATCH` | `/api/auctions/{id}/cancel` | Seller while SCHEDULED; ADMIN also while ACTIVE. |
+```graphql
+type Query    { auction(id: ID!): Auction    auctions(status: AuctionStatus): [Auction!]! }
+type Mutation { createAuction(input: CreateAuctionInput!): Auction!    cancelAuction(id: ID!): Auction! }
+```
 
-Errors are JSON: `{timestamp, status, error, message, path, fieldErrors}` with 400 / 403 / 404 / 409.
+- **Caller:** the Gateway validates the JWT and sets the `X-User-Id` and `X-User-Role` headers
+  (`BUYER`, `SELLER`, `ADMIN`). Mutations need them; queries don't.
+- **Types:** ids are `ID` (strings in JSON, e.g. `"12"`). Money is the `BigDecimal` scalar (JSON number).
+  Times are the `DateTime` scalar, an ISO-8601 string such as `"2030-01-01T10:00:00Z"`.
+- **Errors:** always HTTP 200 with an `errors` list. `extensions.classification` is `BAD_REQUEST`,
+  `UNAUTHORIZED`, `FORBIDDEN`, `NOT_FOUND` or `CONFLICT`, and `extensions.fieldErrors` lists
+  invalid fields as `{field: message}`. A request that doesn't match the schema at all (wrong type,
+  missing required field, unknown enum value) gets graphql-java's `ValidationError` instead.
+- **Trying it:** with the `local` profile there is an in-browser editor at
+  http://localhost:8082/api/auctions/graphiql. The Postman collection has the `Listings` folder.
+
+```bash
+curl -s localhost:8082/api/auctions/graphql -H 'Content-Type: application/json' \
+  -d '{"query": "{ auctions(status: ACTIVE) { id title endTime currentPrice } }"}'
+```
+
+`/actuator/health` is still served over plain HTTP. It is a monitoring endpoint for the Docker
+healthcheck, not part of the API.
 
 ## Events (Kafka)
 
@@ -84,8 +109,25 @@ down, the event is lost and logged with its full content (after about 10 s; the 
 blocked meanwhile). Kafka delivers *at least once*, so consumers must be idempotent per `auctionId`
 (e.g. payment-service must not charge twice for the same auction).
 
-## What listing-service needs from bidding-service
+## gRPC (service to service)
 
-`GET /bids/{auctionId}/highest` (README §4.2) → `{bidderId, amount}` for the highest valid bid,
-or **404** when there are no bids. Until that exists, `StubBiddingClient` reports "no bids", so every
-auction ends with `NO_WINNER`.
+The contracts are in the shared module [`contracts/`](../contracts), which explains how to use them
+from another service.
+
+**Served by listing-service: `ListingService.GetAuction`**, gRPC port **9082** (`listing-service:9082`
+in Docker). It returns `{auctionId, sellerId, status, startPrice, reservePrice, minIncrement,
+startTime, endTime, currentPrice}`, or status `NOT_FOUND`. bidding-service uses it to validate a bid.
+Server reflection is on, so Postman's gRPC client and `grpcurl` can list the methods without the
+`.proto` file.
+
+**Called by listing-service: `BiddingService.GetHighestBid`**, when an auction ends. It expects
+`{found, bidderId, amount}`; `found = false` means nobody bid.
+
+| Env var | Default | Meaning |
+|---|---|---|
+| `BIDDING_CLIENT` | `stub` | `stub` = nobody ever bid (every auction ends `NO_WINNER`); `grpc` = ask bidding-service |
+| `BIDDING_GRPC_ADDRESS` | `static://localhost:9083` (`static://bidding-service:9083` in `docker`) | Where bidding-service's gRPC server is |
+
+Switch `BIDDING_CLIENT` to `grpc` once bidding-service serves `GetHighestBid`. If the call fails
+(bidding-service down, or no answer within 3 s), the auction stays `ACTIVE` and is retried every
+second, so it closes as soon as bidding-service is back.

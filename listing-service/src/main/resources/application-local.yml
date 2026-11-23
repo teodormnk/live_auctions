@@ -4,6 +4,11 @@ spring:
     url: ${DB_URL:jdbc:postgresql://localhost:5433/listing_db}
     username: ${DB_USERNAME:listing}
     password: ${DB_PASSWORD:listing}
+  # In-browser GraphQL editor for trying queries: http://localhost:8082/api/auctions/graphiql
+  graphql:
+    graphiql:
+      enabled: true
+      path: /api/auctions/graphiql
   # Only used with EVENTS_PUBLISHER=kafka (broker from docker-compose.local.yml --profile kafka)
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}

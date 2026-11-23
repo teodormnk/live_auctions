@@ -31,7 +31,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 /** The real Kafka publisher against a real broker: topic, key and JSON body as consumers see them. */
 @Testcontainers
 @SpringBootTest(properties = {"listing.scheduler.enabled=false", "listing.events.publisher=kafka",
-        "eureka.client.enabled=false"})
+        "eureka.client.enabled=false", "spring.grpc.server.port=0"})
 @Import(TestcontainersConfiguration.class)
 class KafkaAuctionEventPublisherIntegrationTest {
 

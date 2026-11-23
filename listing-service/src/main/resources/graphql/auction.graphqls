@@ -1,0 +1,63 @@
+"ISO-8601 instant, e.g. 2030-01-01T10:00:00Z (an offset like +02:00 is converted to UTC)"
+scalar DateTime
+
+"Exact decimal number for money, e.g. 100.50. Accepts a number or a string."
+scalar BigDecimal
+
+enum AuctionStatus {
+    SCHEDULED
+    ACTIVE
+    ENDED
+    CANCELLED
+}
+
+"How an ENDED auction finished; null while it is not ended."
+enum AuctionOutcome {
+    SOLD
+    NO_WINNER
+}
+
+type Auction {
+    id: ID!
+    sellerId: ID!
+    title: String!
+    description: String
+    startPrice: BigDecimal!
+    reservePrice: BigDecimal!
+    minIncrement: BigDecimal!
+    startTime: DateTime!
+    endTime: DateTime!
+    status: AuctionStatus!
+    "Starts at startPrice; after an auction is SOLD it is the final price."
+    currentPrice: BigDecimal!
+    winnerId: ID
+    outcome: AuctionOutcome
+    createdAt: DateTime!
+}
+
+input CreateAuctionInput {
+    title: String!
+    description: String
+    startPrice: BigDecimal!
+    "Must be >= startPrice. Below it, the auction ends with NO_WINNER."
+    reservePrice: BigDecimal!
+    minIncrement: BigDecimal!
+    "Must not be in the past."
+    startTime: DateTime!
+    "Must be after startTime."
+    endTime: DateTime!
+}
+
+type Query {
+    "NOT_FOUND error if there is no auction with this id."
+    auction(id: ID!): Auction
+    "All auctions, or only those with the given status, ordered by startTime."
+    auctions(status: AuctionStatus): [Auction!]!
+}
+
+type Mutation {
+    "SELLER only."
+    createAuction(input: CreateAuctionInput!): Auction!
+    "The seller while SCHEDULED; an ADMIN also while ACTIVE."
+    cancelAuction(id: ID!): Auction!
+}
