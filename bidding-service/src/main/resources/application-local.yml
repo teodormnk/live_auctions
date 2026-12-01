@@ -18,6 +18,10 @@ bidding:
   events:
     publisher: ${EVENTS_PUBLISHER:log}
 
+listing:
+  graphql:
+    url: ${LISTING_GRAPHQL_URL:http://localhost:8082/api/auctions/graphql}
+
 eureka:
   client:
     enabled: ${EUREKA_ENABLED:false}

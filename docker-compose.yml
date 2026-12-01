@@ -80,15 +80,15 @@ services:
       DB_USERNAME: bidding
       DB_PASSWORD: bidding
       EUREKA_URL: http://discovery-server:8761/eureka
-      RABBITMQ_HOST: rabbitmq
-      RABBITMQ_USERNAME: ${RABBITMQ_USERNAME:-admin}
-      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-auction}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      EVENTS_PUBLISHER: kafka
+      LISTING_GRAPHQL_URL: http://listing-service:8082/api/auctions/graphql
     depends_on:
       bidding-db:
         condition: service_healthy
       discovery-server:
         condition: service_healthy
-      rabbitmq:
+      kafka:
         condition: service_healthy
       listing-service:
         condition: service_healthy
