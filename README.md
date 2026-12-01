@@ -1,6 +1,6 @@
 # Platformă de Licitații în Timp Real (stil eBay)
 
-> **Document de arhitectură și listă de neclarități** — termen de predare: 23.10.2026
+> **Document de arhitectură și listă de neclarități** — termen de predare: 23.10.2026  
 > **Echipa:** `Hongu Ștefan`, `Lalu Vlăduț`, `Mincă Teodor`, `Nistor Laurențiu`
 
 ---
@@ -32,52 +32,55 @@ Spre deosebire de un magazin clasic, prețul evoluează în timp, iar cele mai c
 | Actor | Rol în sistem |
 |---|---|
 | **Vânzător (Seller)** | Creează listări, setează timpul de start/încheiere, prețul de pornire și prețul de rezervă. |
-| **Ofertant (Bidder)** | Plasează oferte și primește instantaneu feedback (cea mai mare ofertă / depășit). |
-| **Sistem (System)** | Validează ofertele, schimbă stările licitațiilor după timp, declară câștigătorul, declanșează plata și notificările. |
+| **Ofertant (Bidder)** | Plasează oferte și primește feedback (cea mai mare ofertă / depășit). |
+| **Sistem (System)** | Validează ofertele, schimbă stările licitațiilor după timp, declară câștigătorul și declanșează plata și notificările. |
 | **Administrator (Admin)** | Monitorizează platforma, investighează fraude și dispute, poate suspenda utilizatori sau anula listări. |
 
 ### Funcționalități acoperite (MVP)
 
-- Înregistrare, autentificare, roluri (`BUYER`, `SELLER`, `ADMIN`) cu JWT.
+- Înregistrare, autentificare și roluri (`BUYER`, `SELLER`, `ADMIN`) cu JWT.
 - Creare și căutare listări; ciclu de viață automat **SCHEDULED → ACTIVE → ENDED**.
 - Plasare oferte cu validare (fereastră de timp, sumă minimă, vânzătorul nu poate licita la propriul articol).
 - Notificări (depășit, câștigat, plată în așteptare): salvate și consultabile prin REST, plus transmitere în timp real prin WebSocket simplu (opțional, verificabil din Postman).
-- Plată automată la închidere prin **Stripe (test mode)**.
+- Plată prin **Stripe (test mode)**, conform arhitecturii propuse.
 - Endpoint-uri de administrare și log-uri structurate ale evenimentelor majore.
 
 ### În afara scopului (de discutat)
 
-**Interfața grafică:** proiectul nu are frontend; toate interacțiunile se fac prin apeluri Postman către API Gateway, iar rularea se face prin Docker Compose.
-Livrarea fizică, sistemul de rating între utilizatori, recomandări, căutare full-text avansată.
+**Interfața grafică:** proiectul nu are frontend; interacțiunile se fac prin apeluri Postman către API Gateway, iar serviciile se rulează prin Docker Compose.
+
+Livrarea fizică, sistemul de rating între utilizatori, recomandări și căutarea full-text avansată sunt în afara scopului inițial.
 
 ---
 
 ## 2. Microservicii
 
-Aplicația este formată din **servicii de infrastructură** (Eureka, Gateway) și **servicii de business**. Fiecare serviciu de business are propria bază de date (*database per service*), nu există tabele partajate între servicii.
+Aplicația este formată din **servicii de infrastructură** (Eureka, Gateway) și **servicii de business**. Fiecare serviciu de business are propria bază de date (*database per service*), fără tabele partajate.
 
 | Serviciu | Port | Responsabilitate | Bază de date |
-|---|---|---|---|
-| `discovery-server` | 8761 | **Eureka**: registru în care se înscriu toate serviciile; permite apeluri după nume logic, nu după IP. | — |
-| `api-gateway` | 8080 | Punct unic de intrare. Rutează cererile către servicii (`lb://`), validează JWT, aplică CORS și rate limiting. | — |
-| `auth-service` | 8081 | Înregistrare, login, emitere JWT, gestionare roluri, suspendare conturi (admin). | `auth_db` |
-| `listing-service` | 8082 | CRUD listări, căutare, **ciclul de viață al licitației** (scheduler care trece SCHEDULED→ACTIVE→ENDED), declară câștigătorul la închidere. | `listing_db` |
-| `bidding-service` | 8083 | Primește și **validează ofertele**, le salvează, ține cea mai mare ofertă curentă, garantează ordinea corectă sub concurență. | `bidding_db` |
-| `notification-service` | 8084 | Consumă evenimente, le salvează ca notificări (`GET /api/notifications`) și le trimite în timp real printr-un endpoint WebSocket simplu (opțional); păstrează istoricul. | `notification_db` |
-| `payment-service` | 8085 | La închiderea unei licitații cu câștigător, creează plata în Stripe (test mode), primește webhook-ul de confirmare, expune statusul plății. | `payment_db` |
+|---|---:|---|---|
+| `discovery-server` | 8761 | **Eureka**: registru în care se înscriu serviciile; permite apeluri după nume logic, nu după IP. | — |
+| `api-gateway` | 8080 | Punct de intrare pentru API. Rutează cererile (`lb://`), validează JWT și transmite identitatea către serviciile protejate. | — |
+| `auth-service` | 8081 | Înregistrare, login și emitere JWT. | `auth_db` |
+| `listing-service` | 8082 | GraphQL pentru licitații și ciclul lor de viață (`SCHEDULED → ACTIVE → ENDED`); declară câștigătorul la închidere. | `listing_db` |
+| `bidding-service` | 8083 | Primește și validează ofertele; gestionează cea mai mare ofertă și ordinea corectă în condiții de concurență. | `bidding_db` |
+| `notification-service` | 8084 | Consumă evenimente Kafka și salvează notificări. REST: `GET /api/notifications`; WebSocket opțional. | `notification_db` |
+| `payment-service` | 8085 | Serviciu prevăzut în arhitectură pentru plăți Stripe (test mode) și webhook-uri. | `payment_db` |
 
 ### Comunicarea între servicii
 
-- **Sincron (REST, OpenFeign):** acolo unde răspunsul este necesar imediat. Exemplu: `bidding-service` întreabă `listing-service` dacă licitația este `ACTIVE` și care este prețul minim.
-- **Asincron (evenimente, RabbitMQ):** acolo unde serviciile nu trebuie să se aștepte între ele.
+- **Sincronă (REST/GraphQL):** când răspunsul este necesar imediat. De exemplu, `bidding-service` consultă `listing-service` pentru starea și prețul curent al licitației.
+- **Asincronă (evenimente Kafka):** pentru evenimente care trebuie procesate fără ca serviciile să se blocheze reciproc.
 
-| Eveniment | Producător | Consumatori |
-|---|---|---|
-| `AuctionActivated` | listing-service | notification-service |
-| `BidPlaced` | bidding-service | notification-service, listing-service (actualizează prețul curent afișat) |
-| `BidderOutbid` | bidding-service | notification-service |
-| `AuctionEnded` (cu `winnerId`, `finalPrice`, sau `NO_WINNER`) | listing-service | payment-service, notification-service, bidding-service (blochează alte oferte) |
-| `PaymentPending` / `PaymentCompleted` / `PaymentFailed` | payment-service | notification-service, listing-service |
+| Eveniment | Topic Kafka | Producător | Consumator(i) configurați |
+|---|---|---|---|
+| `AuctionActivated` | `auction.activated` | `listing-service` | — |
+| `BidPlaced` | `bid.placed` | `bidding-service` | — |
+| `BidderOutbid` | `bidder.outbid` | `bidding-service` | `notification-service` |
+| `AuctionEnded` | `auction.ended` | `listing-service` | `notification-service`, `bidding-service` |
+| Evenimente de plată | — | — | Fluxul de plată este prevăzut arhitectural, dar nu este configurat în fluxul Kafka curent. |
+
+Kafka folosește un broker KRaft pentru dezvoltare. Serviciile din Docker Compose se conectează la `kafka:9092`; clienții rulați pe host se conectează la `localhost:9094`.
 
 ---
 
@@ -86,24 +89,23 @@ Aplicația este formată din **servicii de infrastructură** (Eureka, Gateway) �
 ```mermaid
 flowchart TB
     subgraph CLIENT["Client"]
-        FE["Postman<br/>(client de test: colecție + WebSocket)"]
+        FE["Postman<br/>(client de test: REST, GraphQL și WebSocket)"]
     end
 
     subgraph EDGE["Punct de intrare"]
-        GW["API Gateway<br/>Spring Cloud Gateway :8080<br/>JWT · CORS · Rate limit · routing lb://"]
+        GW["API Gateway<br/>Spring Cloud Gateway :8080<br/>JWT · routing lb://"]
     end
 
     EUR[("Eureka Server<br/>Service Discovery :8761")]
+    KAFKA{{"Apache Kafka<br/>KRaft · evenimente"}}
 
     subgraph SERVICES["Microservicii de business"]
         AUTH["auth-service<br/>:8081"]
-        LIST["listing-service<br/>:8082<br/>(ciclul de viață al licitației)"]
+        LIST["listing-service<br/>:8082"]
         BID["bidding-service<br/>:8083"]
         NOTIF["notification-service<br/>:8084"]
-        PAY["payment-service<br/>:8085"]
+        PAY["payment-service<br/>:8085<br/>(prevăzut arhitectural)"]
     end
-
-    MQ{{"RabbitMQ<br/>(evenimente)"}}
 
     subgraph DATA["Baze de date (PostgreSQL)"]
         DB1[("auth_db")]
@@ -113,44 +115,38 @@ flowchart TB
         DB5[("payment_db")]
     end
 
-    STRIPE["Stripe (test mode)<br/>furnizor extern"]
+    STRIPE["Stripe<br/>(test mode)"]
 
-    FE -- "REST /api/**" --> GW
-    FE <-- "WebSocket /ws (opțional)" --> GW
+    FE -- "REST / GraphQL + JWT" --> GW
+    FE <-- "WebSocket opțional" --> GW
 
     GW -- "route" --> AUTH
     GW -- "route" --> LIST
     GW -- "route" --> BID
     GW -- "route" --> NOTIF
-    GW -- "route" --> PAY
 
     GW -. "descoperă instanțe" .-> EUR
     AUTH -. "register / heartbeat" .-> EUR
     LIST -. "register / heartbeat" .-> EUR
     BID -. "register / heartbeat" .-> EUR
     NOTIF -. "register / heartbeat" .-> EUR
-    PAY -. "register / heartbeat" .-> EUR
 
-    BID -- "REST (Feign): stare licitație" --> LIST
+    BID -- "REST/GraphQL: stare licitație" --> LIST
 
-    LIST -- "publică" --> MQ
-    BID -- "publică" --> MQ
-    PAY -- "publică" --> MQ
-    MQ -- "consumă" --> NOTIF
-    MQ -- "consumă" --> PAY
-    MQ -- "consumă" --> BID
-    MQ -- "consumă" --> LIST
+    LIST -- "auction.activated, auction.ended" --> KAFKA
+    BID -- "bid.placed, bidder.outbid" --> KAFKA
+    KAFKA -- "auction.ended, bidder.outbid" --> NOTIF
+    KAFKA -- "auction.ended" --> BID
 
     AUTH --- DB1
     LIST --- DB2
     BID --- DB3
     NOTIF --- DB4
     PAY --- DB5
-
     PAY <-- "API + webhook" --> STRIPE
 ```
 
-**Cum se citește:** clientul (Postman) vorbește doar cu Gateway-ul. Gateway-ul interoghează Eureka ca să afle unde rulează serviciul țintă și îi trimite cererea. Fiecare serviciu scrie doar în propria bază de date. Evenimentele circulă prin RabbitMQ, iar notificările pot fi citite prin REST sau urmărite printr-o conexiune WebSocket.
+**Cum se citește:** clientul trimite cererile API prin Gateway. Gateway-ul folosește Eureka pentru a găsi serviciul țintă, validează JWT-urile pe rutele protejate și transmite identitatea utilizatorului în antete interne. Fiecare serviciu scrie doar în propria bază de date. Evenimentele asincrone circulă prin Kafka. REST-ul notificărilor este accesibil prin Gateway la `GET /api/notifications`; ruta necesită JWT.
 
 ---
 
@@ -166,23 +162,27 @@ sequenceDiagram
     participant BID as bidding-service
     participant LIST as listing-service
     participant DB as bidding_db
-    participant MQ as RabbitMQ
+    participant K as Kafka
     participant N as notification-service
 
     B->>GW: POST /api/bids {auctionId, amount} + JWT
-    GW->>GW: validează JWT, rate limit
+    GW->>GW: validează JWT și transmite identitatea
     GW->>BID: forward (descoperit prin Eureka)
-    BID->>LIST: GET /auctions/{id} (stare, endTime, preț minim)
+    BID->>LIST: consultă starea licitației și prețul minim
     LIST-->>BID: ACTIVE, endTime, currentPrice
-    BID->>DB: tranzacție: blochează rândul licitației, compară, inserează oferta
-    DB-->>BID: OK (timestamp luat de server)
+    BID->>DB: tranzacție: blochează starea licitației și inserează oferta
+    DB-->>BID: OK
     BID-->>B: 201 {status: HIGHEST}
-    BID->>MQ: BidPlaced + BidderOutbid(ofertantul anterior)
-    MQ->>N: evenimente
-    N-->>B: notificare salvată (GET /api/notifications) + WebSocket opțional: "ai fost depășit" / preț nou
+    BID->>K: bid.placed
+    BID->>K: bidder.outbid (dacă exista o ofertă anterioară)
+    K->>N: bidder.outbid
+    N->>DB: salvează notificarea
+    B->>GW: GET /api/notifications + JWT
+    GW->>N: forward cu X-User-Id derivat din JWT
+    N-->>B: notificările utilizatorului
 ```
 
-Oferta este acceptată doar dacă licitația este `ACTIVE`, ora serverului este mai mică decât `endTime`, suma depășește oferta curentă cu pasul minim, iar ofertantul nu este vânzătorul. **Ora care contează este întotdeauna cea a serverului, nu a clientului.**
+Oferta este acceptată doar dacă licitația este `ACTIVE`, ora serverului este mai mică decât `endTime`, suma respectă pasul minim, iar ofertantul nu este vânzătorul. **Ora serverului este cea autoritară**, nu ora clientului.
 
 ### 4.2 Închiderea licitației și plata
 
@@ -192,34 +192,32 @@ sequenceDiagram
     participant S as Scheduler (listing-service)
     participant LIST as listing-service
     participant BID as bidding-service
-    participant MQ as RabbitMQ
+    participant K as Kafka
     participant PAY as payment-service
     participant ST as Stripe
     participant N as notification-service
 
     S->>LIST: endTime atins -> ACTIVE → ENDED
-    LIST->>BID: GET /bids/{auctionId}/highest
+    LIST->>BID: consultă cea mai mare ofertă
     BID-->>LIST: cea mai mare ofertă validă
-    LIST->>LIST: oferta ≥ preț de rezervă? câștigător sau NO_WINNER
-    LIST->>MQ: AuctionEnded {winnerId, finalPrice}
-    MQ->>PAY: AuctionEnded
+    LIST->>LIST: compară oferta cu prețul de rezervă
+    LIST->>K: auction.ended {winnerId, finalPrice}
+    K->>BID: auction.ended (blochează alte oferte)
+    K->>N: auction.ended (notificări)
+    Note over PAY,ST: Integrarea plăților este prevăzută arhitectural.
     PAY->>ST: creează PaymentIntent
-    PAY->>MQ: PaymentPending
-    MQ->>N: notifică câștigătorul și vânzătorul
     ST-->>PAY: webhook payment_succeeded
-    PAY->>MQ: PaymentCompleted
-    MQ->>N: "expediază coletul" către vânzător
 ```
 
 ### 4.3 Ciclul de viață al unei licitații
 
 ```mermaid
 stateDiagram-v2
-    [*] --> SCHEDULED: vânzătorul creează listarea
+    [*] --> SCHEDULED: vânzătorul creează licitația
     SCHEDULED --> ACTIVE: startTime atins
-    SCHEDULED --> CANCELLED: anulare (seller/admin)
+    SCHEDULED --> CANCELLED: anulare
     ACTIVE --> ENDED: endTime atins
-    ACTIVE --> CANCELLED: anulare admin (fraudă)
+    ACTIVE --> CANCELLED: anulare admin
     ENDED --> [*]
     CANCELLED --> [*]
 ```
@@ -228,7 +226,7 @@ stateDiagram-v2
 
 ## 5. Modelul de date
 
-Schiță inițială (câmpurile se vor rafina în implementare).
+Schiță inițială; câmpurile se rafinează în implementare.
 
 **auth_db**
 - `users(id, email, password_hash, role, status, created_at)`
@@ -237,8 +235,8 @@ Schiță inițială (câmpurile se vor rafina în implementare).
 - `auctions(id, seller_id, title, description, start_price, reserve_price, min_increment, start_time, end_time, status, current_price, winner_id, version)`
 
 **bidding_db**
-- `bids(id, auction_id, bidder_id, amount, placed_at, status)` — cu index pe `(auction_id, amount DESC, placed_at ASC)`
-- `auction_state(auction_id, highest_bid_id, highest_amount, version)` — rândul blocat/versionat la fiecare ofertă
+- `bids(id, auction_id, bidder_id, amount, placed_at, status)` — index pe `(auction_id, amount DESC, placed_at ASC)`
+- `auction_state(auction_id, highest_bid_id, highest_amount, version)` — stare sincronizată la fiecare ofertă
 
 **notification_db**
 - `notifications(id, user_id, type, payload, read, created_at)`
@@ -246,7 +244,7 @@ Schiță inițială (câmpurile se vor rafina în implementare).
 **payment_db**
 - `payments(id, auction_id, payer_id, seller_id, amount, provider_ref, status, created_at)`
 
-> Referințele între servicii (`seller_id`, `auction_id`) sunt **simple identificatori**, fără foreign key între baze de date diferite.
+> Referințele între servicii (`seller_id`, `auction_id`) sunt identificatori simpli, fără foreign key între baze de date diferite.
 
 ---
 
@@ -254,88 +252,53 @@ Schiță inițială (câmpurile se vor rafina în implementare).
 
 | Componentă | Tehnologie | Motivație |
 |---|---|---|
-| Limbaj backend | **Java 21** | Cerința cu Eureka indică ecosistemul Spring Cloud. |
-| Framework microservicii | **Spring Boot 3.x** (Web, Data JPA, Validation, Security, Actuator) | Standard pentru microservicii în Java, integrare nativă cu Eureka. |
-| Service Discovery | **Spring Cloud Netflix Eureka** | Cerută explicit. |
-| API Gateway | **Spring Cloud Gateway** | Cerut explicit; filtre pentru JWT, CORS, rate limiting. |
-| Comunicare sincronă | **Spring Cloud OpenFeign** (+ LoadBalancer) | Apeluri REST între servicii după nume logic. |
-| Comunicare asincronă | **RabbitMQ** (Spring AMQP) | Evenimente între servicii; decuplează plata și notificările de fluxul ofertei. |
-| Timp real către client | **WebSocket simplu** (`WebSocketHandler`, fără STOMP) în `notification-service`, plus REST pentru istoric | Postman are client WebSocket nativ, dar nu STOMP. Fără frontend, REST este calea principală de verificare. |
-| Securitate | **Spring Security + JWT** (emis de `auth-service`, validat la Gateway) | Autentificare stateless, roluri. |
-| Baze de date | **PostgreSQL 16** (un container, câte o bază per serviciu) | Tranzacții ACID și blocări de rând, necesare pentru ordinea ofertelor. |
-| Migrări schemă | **Flyway** | Schema versionată în repository. |
-| Plăți | **Stripe** (test mode, Java SDK) | Menționat în cerințe; mod de test, fără bani reali. |
-| Containerizare | **Docker + Docker Compose**, build multi-stage per serviciu | Cerut: rulare locală cu o singură comandă. |
-| Testare API | **Postman** (colecție + environment, rulate și cu Newman) | Cerut. |
-| Testare cod | **JUnit 5, Mockito, Testcontainers** | Teste unitare și de integrare cu PostgreSQL real. |
-| Observabilitate | **Spring Actuator + log-uri JSON** (opțional Prometheus + Grafana) | Log-uri pentru oferte, închideri, erori de plată. |
-| Build | **Maven** (multi-module) | O singură comandă de build pentru toate serviciile. |
-| Control versiuni | **Git + GitHub** (branch-uri per feature, pull request-uri) | Cerut: repository comun. |
+| Limbaj backend | **Java 21** | Compatibil cu ecosistemul Spring Cloud. |
+| Framework microservicii | **Spring Boot 3.x** (Web, Data JPA, Validation, Security, Actuator) | Integrare cu Eureka și infrastructura Spring. |
+| Service Discovery | **Spring Cloud Netflix Eureka** | Registru și descoperirea serviciilor. |
+| API Gateway | **Spring Cloud Gateway** | Rutare și validarea JWT la intrarea în API. |
+| Comunicare sincronă | **REST/GraphQL, Spring Cloud OpenFeign și LoadBalancer** | Apeluri între servicii după nume logic. |
+| Comunicare asincronă | **Apache Kafka** (Spring Kafka, KRaft) | Evenimente persistente între servicii; brokerul de dezvoltare rulează în Docker Compose. |
+| Timp real către client | **WebSocket simplu** în `notification-service`, plus REST pentru istoricul notificărilor | REST-ul poate fi verificat din Postman; WebSocket este opțional. |
+| Securitate | **Spring Security + JWT** | JWT emis de `auth-service`, validat de Gateway pe rutele protejate. |
+| Baze de date | **PostgreSQL 16** | Bază de date separată pentru fiecare serviciu. |
+| Migrări schemă | **Flyway**, unde este configurat | Versionarea schemei bazelor de date. |
+| Plăți | **Stripe** (test mode) | Integrare de test, fără bani reali. |
+| Containerizare | **Docker + Docker Compose**, build multi-stage per serviciu | Pornirea infrastructurii și serviciilor local. |
+| Testare API | **Postman** | Testarea endpoint-urilor și a fluxurilor. |
+| Testare cod | **JUnit 5, Mockito, Testcontainers** | Teste unitare și de integrare. |
+| Observabilitate | **Spring Actuator și log-uri** | Health checks și diagnosticare. |
+| Build | **Maven** (multi-module) | Build pentru modulele proiectului. |
+| Control versiuni | **Git + GitHub** | Lucru colaborativ și integrarea modificărilor. |
 
 ---
 
 ## 7. Containerizare (Docker Compose)
 
-Toate componentele rulează cu `docker compose up --build`. Fiecare serviciu are propriul `Dockerfile`, iar ordinea de pornire este controlată cu `healthcheck` + `depends_on: condition: service_healthy`.
+Stack-ul local se pornește din rădăcina repository-ului:
 
-Schiță `docker-compose.yml`:
-
-```yaml
-services:
-  postgres:
-    image: postgres:16
-    environment:
-      POSTGRES_USER: auction
-      POSTGRES_PASSWORD: ${DB_PASSWORD}
-    volumes:
-      - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql   # creează cele 5 baze
-      - pgdata:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U auction"]
-      interval: 5s
-      retries: 10
-
-  rabbitmq:
-    image: rabbitmq:3-management
-    ports: ["15672:15672"]
-    healthcheck:
-      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
-      interval: 10s
-      retries: 10
-
-  discovery-server:
-    build: ./discovery-server
-    ports: ["8761:8761"]
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8761/actuator/health"]
-      interval: 10s
-      retries: 10
-
-  api-gateway:
-    build: ./api-gateway
-    ports: ["8080:8080"]
-    environment:
-      EUREKA_URL: http://discovery-server:8761/eureka
-    depends_on:
-      discovery-server: { condition: service_healthy }
-
-  auth-service:
-    build: ./auth-service
-    environment:
-      EUREKA_URL: http://discovery-server:8761/eureka
-      DB_URL: jdbc:postgresql://postgres:5432/auth_db
-    depends_on:
-      postgres: { condition: service_healthy }
-      discovery-server: { condition: service_healthy }
-
-  # listing-service, bidding-service, notification-service, payment-service
-  # urmează același tipar (alt DB_URL, plus RabbitMQ unde e cazul)
-
-volumes:
-  pgdata:
+```bash
+docker compose up -d --build
+docker compose ps
 ```
 
-Reguli: configurația sensibilă (parole, chei Stripe, secretul JWT) stă într-un fișier `.env` **neîncărcat în Git**; în repository există doar `.env.example`. În rețeaua Compose serviciile se văd între ele după numele containerului; din exterior este expus doar Gateway-ul (și, pentru dezvoltare, Eureka și panoul RabbitMQ).
+Pentru a verifica brokerul Kafka:
+
+```bash
+docker compose logs kafka
+```
+
+Kafka folosește două adrese, în funcție de locul din care se conectează clientul:
+
+| Client | Bootstrap server |
+|---|---|
+| Serviciu pornit în Docker Compose | `kafka:9092` |
+| Aplicație pornită local, în IDE sau din terminal | `localhost:9094` |
+
+Brokerul folosește listener-ele `INTERNAL` și `EXTERNAL`, plus listener-ul `CONTROLLER` necesar modului KRaft. În configurația locală este un singur broker, potrivit pentru dezvoltare, nu pentru disponibilitate ridicată.
+
+Porturile publicate pentru dezvoltare sunt Gateway `8080`, Eureka `8761`, auth-service `8081` și Kafka `9094`. Bazele de date și serviciile interne, inclusiv `notification-service`, nu trebuie accesate direct din host; folosește Gateway-ul. Pentru notificări, endpoint-ul este `GET http://localhost:8080/api/notifications` și necesită JWT.
+
+Configurația sensibilă (parole, chei Stripe și secretul JWT) se păstrează în `.env`, care nu se încarcă în Git. Repository-ul trebuie să conțină doar valori demonstrative în `.env.example`. În rețeaua Compose, serviciile se conectează folosind numele serviciului, de exemplu `kafka:9092` sau `discovery-server:8761/eureka`.
 
 ---
 
@@ -343,35 +306,33 @@ Reguli: configurația sensibilă (parole, chei Stripe, secretul JWT) stă într-
 
 În repository, în `postman/`:
 
-- `Auction-Platform.postman_collection.json` — colecția, organizată pe foldere: **Auth**, **Listings**, **Bidding**, **Payments**, **Admin**.
-- `local.postman_environment.json` — variabile: `baseUrl=http://localhost:8080`, `token`, `auctionId`, `bidAmount`.
-- Postman este singurul client al aplicației (nu există interfață grafică). Toate cererile merg **prin Gateway**, nu direct la servicii.
-- Pentru notificări în timp real se folosește o cerere **WebSocket** din Postman către `ws://localhost:8080/ws/notifications`, deschisă în paralel cu cererile de licitare.
-- Scripturile `Tests` din fiecare cerere verifică codul de status și câmpurile din răspuns, și salvează `token` / `auctionId` pentru cererea următoare.
-- Un folder **„Flux complet”** rulează secvențial scenariul principal cu Collection Runner (sau Newman în terminal):
+- `Auction-Platform.postman_collection.json` — colecția API, organizată pe funcționalități.
+- `local.postman_environment.json` — environment local cu `baseUrl=http://localhost:8080` și variabilele necesare testelor.
+- Cererile pentru rutele protejate folosesc **Bearer Token**. Nu trimite manual `X-User-Id` prin Gateway; Gateway-ul derivă identitatea și rolul din JWT.
+- Cererile merg prin Gateway. Pentru notificări folosește `GET http://localhost:8080/api/notifications`; tokenul determină utilizatorul ale cărui notificări sunt returnate.
+- WebSocket-ul notificărilor poate fi testat separat din Postman la `ws://localhost:8080/ws/notifications`, dacă este configurat în stack.
 
-1. Înregistrare vânzător → login → salvează token
-2. Creare listare (cu `startTime` imediat și `endTime` la câteva zeci de secunde)
-3. Înregistrare ofertant 1 și 2 → login
-4. Ofertant 1 licitează → așteptat `HIGHEST`
-5. Ofertant 2 licitează mai mult → așteptat `HIGHEST`
-6. Ofertant 1 licitează mai puțin decât oferta curentă → așteptat `400`
-7. Așteaptă expirarea → verifică `ENDED` și `winnerId` corect
-8. Verifică `payment.status = PENDING`
-9. Verifică `GET /api/notifications` pentru ofertantul depășit și pentru câștigător
+Fluxul manual principal:
 
-Cazuri negative incluse: fără token (`401`), rol greșit (`403`), ofertă după închidere (`409`), vânzătorul licitează la propriul articol (`403`).
+1. Înregistrează un vânzător la `POST /api/auth/register` și autentifică-l la `POST /api/auth/login`.
+2. Cu tokenul vânzătorului, creează o licitație prin GraphQL la `POST /api/auctions/graphql`.
+3. Înregistrează doi utilizatori `BUYER` și autentifică-i separat; fiecare cont primește propriul token.
+4. Așteaptă ca licitația să devină `ACTIVE`.
+5. Primul cumpărător plasează o ofertă la `POST /api/bids`.
+6. Al doilea cumpărător plasează o ofertă mai mare.
+7. Cu tokenul primului cumpărător, verifică `GET /api/notifications`; răspunsul trebuie să conțină o notificare `OUTBID`.
+8. Verifică și cazurile negative: fără token la o rută protejată (`401`), rol greșit (`403`) și ofertă după închiderea licitației (`409`).
 
 ---
 
 ## 9. Structura repository-ului
 
-```
+```text
 auction-platform/
-├── README.md                      # acest document
+├── README.md
 ├── docker-compose.yml
 ├── .env.example
-├── pom.xml                        # parent Maven (multi-module)
+├── pom.xml
 ├── discovery-server/
 ├── api-gateway/
 ├── auth-service/
@@ -392,7 +353,7 @@ auction-platform/
 
 ## 10. Împărțirea responsabilităților în echipă
 
-Propunere inițială (de ajustat după numărul final de membri):
+Propunere inițială, de ajustat după numărul final de membri:
 
 | Membru | Responsabilitate principală |
 |---|---|
@@ -405,60 +366,60 @@ Propunere inițială (de ajustat după numărul final de membri):
 
 ## 11. Lista de neclarități
 
-Întrebări, nelămuriri și provocări anticipate, pentru discuția de la laboratorul următor. Cele marcate cu ⭐ ar influența cel mai mult arhitectura.
+Întrebări și provocări anticipate pentru discuția de la laborator. Cele marcate cu ⭐ pot influența cel mai mult arhitectura.
 
 ### A. Cerințe și limitele proiectului
 
-1. ⭐ **Este acceptat RabbitMQ** (mesagerie asincronă) pe lângă Eureka, Gateway și apeluri REST, sau se așteaptă comunicare doar sincronă între servicii? Dacă nu este acceptat, cum tratăm notificările și plata fără să blocăm fluxul ofertei?
+1. ⭐ **Livrarea evenimentelor Kafka:** ce garanții de livrare sunt necesare pentru proiect și este necesar un *outbox pattern* pentru publicarea evenimentelor?
 2. ⭐ **Câte microservicii sunt așteptate** pentru o echipă de 4 studenți? Cele 5 servicii de business sunt prea multe sau prea puține?
-3. ⭐ **Notificările în timp real fără interfață:** este acceptat să le demonstrăm prin REST (`GET /api/notifications`) și printr-o conexiune WebSocket deschisă din Postman, sau se așteaptă altceva pentru cerința „fără refresh”?
-4. **Integrarea cu Stripe** este suficientă în test mode, sau acceptați un serviciu de plată simulat (mock)?
-5. **Ce înseamnă „pregătit pentru deploy local”**: este suficient `docker compose up`, sau trebuie și build automat (CI) ori imagini publicate?
+3. ⭐ **Notificările în timp real fără interfață:** este suficient să le demonstrăm prin REST și printr-o conexiune WebSocket deschisă din Postman?
+4. **Integrarea cu Stripe:** este necesar test mode sau este acceptabil și un serviciu de plată simulat?
+5. **Ce înseamnă „pregătit pentru deploy local”**: este suficient `docker compose up`, sau sunt necesare și build automat ori imagini publicate?
 
-### B. Docker
+### B. Docker și Kafka
 
-6. **Ordinea de pornire:** `depends_on` cu `service_healthy` este suficient pentru Eureka → servicii → Gateway, sau apar și probleme de timp (un serviciu pornește, dar nu este încă înregistrat)? Cum gestionăm asta curat?
-7. **Rețeaua:** cum configurăm corect `localhost` vs. numele containerului pentru Eureka, baze de date și RabbitMQ când aceleași servicii rulează și local (din IDE), și în Compose? Profile Spring separate (`local` / `docker`)?
-8. **O singură instanță PostgreSQL cu 5 baze** sau 5 containere separate? Primul e mai ușor de rulat, al doilea reflectă mai fidel „database per service”. Care este acceptabil?
-9. **Timpul de pornire** al unui sistem cu ~8 containere Java pe un laptop obișnuit: este rezonabil? Memorie limitată per container (`mem_limit`)?
-10. **Persistența datelor** la `docker compose down`: păstrăm volumele sau recreăm schema de fiecare dată cu Flyway și date de test?
+6. **Ordinea de pornire:** `depends_on` cu `service_healthy` este suficient pentru Eureka → servicii → Gateway, sau trebuie tratată și întârzierea până când serviciile se înregistrează?
+7. **Rețeaua:** cum configurăm `localhost` versus numele containerului pentru Eureka, baze de date și Kafka când serviciile rulează atât local, cât și în Compose? Sunt suficiente profile Spring separate (`local` / `docker`)?
+8. **PostgreSQL:** este preferabilă o singură instanță cu mai multe baze sau câte un container per serviciu?
+9. **Timpul de pornire:** este rezonabilă pornirea tuturor containerelor Java pe un laptop obișnuit? Sunt necesare limite de memorie?
+10. **Persistența datelor:** păstrăm volumele la `docker compose down` sau recreăm schema la fiecare rulare?
 
 ### C. Eureka
 
-11. **Întârzierea de înregistrare/descoperire** (implicit zeci de secunde până când Gateway-ul vede o instanță nouă): reducem intervalele de heartbeat și cache pentru dezvoltare? Care sunt compromisurile?
-12. **Self-preservation mode:** Eureka afișează avertismente și nu elimină instanțe căzute. Îl dezactivăm în dezvoltare?
-13. **Eureka este el însuși un singur punct de cădere.** Pentru cerința de High Availability, ne așteptați să rulăm mai multe instanțe Eureka sau doar menționăm limitarea în document?
-14. **Demonstrarea scalării:** este suficient să arătăm 2 instanțe ale `bidding-service` înregistrate în Eureka cu load balancing prin Gateway?
+11. **Întârzierea de înregistrare/descoperire:** reducem intervalele de heartbeat și cache în dezvoltare? Care sunt compromisurile?
+12. **Self-preservation mode:** dezactivăm avertismentele Eureka în dezvoltare?
+13. **Disponibilitate Eureka:** sunt necesare mai multe instanțe Eureka sau este suficient să documentăm limitarea unei singure instanțe?
+14. **Demonstrarea scalării:** este suficient să arătăm două instanțe ale unui serviciu înregistrate în Eureka și load balancing prin Gateway?
 
 ### D. API Gateway
 
-15. ⭐ **Unde se validează JWT-ul:** doar la Gateway (serviciile au încredere în el) sau și în fiecare serviciu? Cum protejăm serviciile de apeluri directe care ocolesc Gateway-ul?
-16. ⭐ **WebSocket prin Gateway:** Spring Cloud Gateway poate rula conexiuni WebSocket către `notification-service`, dar cum autentificăm conexiunea din Postman (token în antetul handshake-ului sau în query string)? Este suficient WebSocket simplu, fără STOMP?
-17. **Rate limiting contra boților:** implementarea standard din Spring Cloud Gateway necesită Redis. Introducem Redis doar pentru asta sau folosim o soluție mai simplă (limitare în memorie, per instanță)?
-18. **CORS:** fără frontend, CORS nu mai este necesar pentru Postman. Îl omitem complet din Gateway?
-19. **Agregarea răspunsurilor** (ex.: detalii licitație cu istoricul ofertelor): clientul face două cereri separate, sau expunem un endpoint care combină datele din listing și bidding?
+15. ⭐ **Unde se validează JWT-ul:** doar la Gateway sau și în fiecare serviciu? Cum protejăm serviciile de apeluri directe care ocolesc Gateway-ul?
+16. ⭐ **WebSocket prin Gateway:** cum autentificăm conexiunea din Postman — cu token în antetul handshake-ului sau în query string? Este suficient WebSocket simplu, fără STOMP?
+17. **Rate limiting:** introducem Redis pentru limitare sau este suficientă o soluție mai simplă, în memorie?
+18. **CORS:** fără frontend, este necesar să configurăm CORS în Gateway?
+19. **Agregarea răspunsurilor:** clientul face cereri separate pentru date din servicii diferite sau expunem un endpoint care le combină?
 
 ### E. Comunicarea între servicii și consistență
 
-20. ⭐ **Ordinea ofertelor la milisecundă:** blocăm rândul licitației în PostgreSQL (`SELECT ... FOR UPDATE`) sau folosim blocare optimistă cu `version`? Care se comportă mai bine când 100 de oferte sosesc în aceeași secundă? Cum **demonstrăm** corectitudinea (test de concurență)?
-21. ⭐ **Cine este sursa de adevăr pentru timp?** Scheduler-ul din `listing-service` schimbă starea, dar o ofertă poate sosi la câteva milisecunde după `endTime`, înainte ca starea să fie `ENDED`. Validăm ora direct în `bidding-service` (`now < endTime`) și nu ne bazăm doar pe stare?
-22. **Dacă `listing-service` este indisponibil** când `bidding-service` îl apelează sincron, respingem oferta sau folosim o copie locală a datelor licitației (actualizată prin evenimente)? Circuit breaker (Resilience4j) este exagerat pentru proiect?
-23. **Livrarea evenimentelor:** dacă salvarea ofertei reușește, dar publicarea în RabbitMQ eșuează (sau invers), apar inconsistențe. Implementăm *outbox pattern* sau acceptăm riscul și îl documentăm?
-24. **Idempotență:** dacă `AuctionEnded` este livrat de două ori către `payment-service`, cum evităm o dublă plată? (cheie de idempotență per `auctionId`)
-25. **Fluxul de plată eșuat:** dacă plata nu se finalizează într-un termen, trecem la al doilea ofertant sau anulăm vânzarea? Este nevoie de un *saga* simplu sau rămâne în afara scopului?
-26. **Închiderea cu mai multe instanțe de `listing-service`:** dacă rulează două instanțe, ambele scheduler-e ar putea închide aceeași licitație. Folosim blocare în baza de date (ex. ShedLock) sau rămânem pe o singură instanță?
-27. **Anti-sniping** (prelungirea licitației cu câteva minute dacă sosește o ofertă în ultimele secunde): îl includem sau îl lăsăm în afara scopului? Complică semnificativ regula de închidere.
+20. ⭐ **Ordinea ofertelor:** blocăm rândul licitației în PostgreSQL (`SELECT ... FOR UPDATE`) sau folosim blocare optimistă cu `version`? Cum demonstrăm corectitudinea printr-un test de concurență?
+21. ⭐ **Sursa de adevăr pentru timp:** cum evităm acceptarea unei oferte după `endTime`, înainte ca scheduler-ul să schimbe starea în `ENDED`?
+22. **Dacă `listing-service` este indisponibil** când `bidding-service` îl apelează, respingem oferta sau folosim o copie locală actualizată prin evenimente?
+23. **Consistența între baza de date și Kafka:** dacă salvarea ofertei reușește, dar publicarea în Kafka eșuează, folosim *outbox pattern* sau documentăm riscul?
+24. **Idempotență:** dacă `AuctionEnded` este livrat de mai multe ori către un consumator, cum prevenim procesarea duplicată?
+25. **Fluxul de plată eșuat:** dacă plata nu se finalizează într-un termen, trecem la al doilea ofertant sau anulăm vânzarea?
+26. **Închiderea cu mai multe instanțe de `listing-service`:** folosim blocare în baza de date (de exemplu ShedLock) pentru a preveni procesarea duplicată de către schedulere?
+27. **Anti-sniping:** prelungim licitația dacă sosește o ofertă în ultimele secunde sau lăsăm funcționalitatea în afara scopului?
 
 ### F. Securitate și date
 
-28. **Stocarea parolelor și a secretelor:** BCrypt pentru parole; cheile Stripe și secretul JWT prin `.env`. Este suficient pentru nivelul proiectului?
-29. **Datele financiare:** nu stocăm date de card (rămân la Stripe); este corectă înțelegerea că „protejarea datelor financiare” se rezolvă astfel?
-30. **Rolul Admin:** cum este creat primul administrator (seed la pornire)? Ce operațiuni minime trebuie să poată face?
+28. **Stocarea parolelor și a secretelor:** sunt BCrypt și variabilele de mediu pentru cheile Stripe și secretul JWT suficiente pentru nivelul proiectului?
+29. **Datele financiare:** este corect să nu stocăm datele cardului și să le lăsăm exclusiv la Stripe?
+30. **Rolul Admin:** cum este creat primul administrator și ce operațiuni minime trebuie să poată face?
 
 ### G. Testare și observabilitate
 
-31. **Postman în fluxul cu timp:** cum testăm o licitație care se închide singură fără ca testul să dureze minute? (licitații cu durată de 20–30 s în mediul de test; este acceptabil?)
-32. **Testarea notificărilor WebSocket** în Postman nu poate fi automatizată în Collection Runner/Newman. Ajunge verificarea prin `GET /api/notifications` în fluxul automat și WebSocket doar manual la demonstrație?
-33. **Ce nivel de observabilitate** se așteaptă: log-uri structurate + Actuator sunt suficiente, sau trebuie Prometheus/Grafana sau tracing distribuit (Zipkin)?
+31. **Postman și fluxuri temporizate:** este acceptabil să folosim licitații scurte în mediul de test pentru a verifica închiderea automată?
+32. **Testarea WebSocket:** este suficientă verificarea REST în Collection Runner/Newman și verificarea manuală a WebSocket-ului?
+33. **Observabilitate:** sunt suficiente log-urile și Actuator sau sunt necesare Prometheus, Grafana ori tracing distribuit?
 
 ---
