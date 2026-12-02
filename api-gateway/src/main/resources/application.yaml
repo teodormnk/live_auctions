@@ -26,6 +26,10 @@ spring:
             uri: lb://listing-service
             predicates:
               - Path=/api/auctions/**
+          - id: notification-service
+            uri: lb://notification-service
+            predicates:
+              - Path=/api/notifications/**
 
 jwt:
   secret: ${JWT_SECRET}

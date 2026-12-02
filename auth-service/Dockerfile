@@ -9,6 +9,7 @@ COPY bidding-service/pom.xml bidding-service/pom.xml
 COPY listing-service/pom.xml listing-service/pom.xml
 COPY notification-service/pom.xml notification-service/pom.xml
 COPY auth-service/pom.xml auth-service/pom.xml
+COPY contracts/pom.xml contracts/pom.xml
 
 RUN mvn -B -pl auth-service -am dependency:go-offline
 

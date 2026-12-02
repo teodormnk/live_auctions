@@ -1,42 +1,14 @@
 package com.auction.notification.dto;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 
-public class AuctionEndedEvent {
-    private String auctionId;
-    private String winnerId;
-    private String sellerId; // NOU
-    private BigDecimal finalPrice;
-
-    public String getAuctionId() {
-        return auctionId;
-    }
-
-    public void setAuctionId(String auctionId) {
-        this.auctionId = auctionId;
-    }
-
-    public String getWinnerId() {
-        return winnerId;
-    }
-
-    public void setWinnerId(String winnerId) {
-        this.winnerId = winnerId;
-    }
-
-    public String getSellerId() {
-        return sellerId;
-    }
-
-    public void setSellerId(String sellerId) {
-        this.sellerId = sellerId;
-    }
-
-    public BigDecimal getFinalPrice() {
-        return finalPrice;
-    }
-
-    public void setFinalPrice(BigDecimal finalPrice) {
-        this.finalPrice = finalPrice;
-    }
-}
+public record AuctionEndedEvent (
+        Long auctionId,
+        Long sellerId,
+        String title,
+        String outcome,
+        Long winnerId,
+        BigDecimal finalPrice,
+        Instant timestamp
+) {}

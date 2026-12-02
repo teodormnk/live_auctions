@@ -40,6 +40,7 @@ services:
       DB_PASSWORD: listing
       EUREKA_URL: http://discovery-server:8761/eureka
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      BIDDING_CLIENT: feign
     depends_on:
       postgres:
         condition: service_healthy
@@ -80,15 +81,15 @@ services:
       DB_USERNAME: bidding
       DB_PASSWORD: bidding
       EUREKA_URL: http://discovery-server:8761/eureka
-      RABBITMQ_HOST: rabbitmq
-      RABBITMQ_USERNAME: ${RABBITMQ_USERNAME:-admin}
-      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-auction}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      EVENTS_PUBLISHER: kafka
+      LISTING_GRAPHQL_URL: http://listing-service:8082/api/auctions/graphql
     depends_on:
       bidding-db:
         condition: service_healthy
       discovery-server:
         condition: service_healthy
-      rabbitmq:
+      kafka:
         condition: service_healthy
       listing-service:
         condition: service_healthy
@@ -98,19 +99,6 @@ services:
       timeout: 5s
       retries: 10
       start_period: 30s
-
-  rabbitmq:
-    image: rabbitmq:3-management
-    environment:
-      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USERNAME:-admin}
-      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-auction}
-    ports:
-      - "15672:15672"
-    healthcheck:
-      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
-      interval: 10s
-      timeout: 5s
-      retries: 10
 
   api-gateway:
     build:
@@ -154,20 +142,16 @@ services:
     build:
       context: .
       dockerfile: notification-service/Dockerfile
-    ports:
-      - "8084:8084"
     environment:
       DB_URL: jdbc:postgresql://notification-db:5432/notification_db
       DB_USERNAME: notification
       DB_PASSWORD: notification
-      RABBITMQ_HOST: rabbitmq
-      RABBITMQ_USERNAME: ${RABBITMQ_USERNAME:-admin}
-      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-auction}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       EUREKA_URL: http://discovery-server:8761/eureka
     depends_on:
       notification-db:
         condition: service_healthy
-      rabbitmq:
+      kafka:
         condition: service_healthy
       discovery-server:
         condition: service_healthy
@@ -219,20 +203,24 @@ services:
 
   kafka:
     image: apache/kafka:3.9.1
+    ports:
+      - "9094:9094"
     environment:
       KAFKA_NODE_ID: 1
       KAFKA_PROCESS_ROLES: broker, controller
-      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
-      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_LISTENERS: INTERNAL://:9092,CONTROLLER://:9093,EXTERNAL://:9094
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092,EXTERNAL://localhost:9094
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT
       KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
-      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
       KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
     healthcheck:
-      test: ["CMD", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost9092 > /dev/null"]
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null"]
       interval: 10s
+      timeout: 5s
       retries: 10
 
 volumes:
