@@ -1,0 +1,21 @@
+# Running inside docker-compose; every value comes from the environment
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:kafka:9092}
+  grpc:
+    client:
+      channels:
+        listing:
+          # Containers reach each other by service name; Eureka is not used for gRPC
+          address: ${LISTING_GRPC_ADDRESS:static://listing-service:9082}
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL}
+  instance:
+    prefer-ip-address: true

@@ -1,0 +1,37 @@
+# For running notification-service alone with the `local` profile.
+#   Postgres only:        docker compose -f notification-service/docker-compose.local.yml up -d
+#   Postgres + Kafka:     docker compose -f notification-service/docker-compose.local.yml --profile kafka up -d
+# Port 5435 avoids clashing with listing (5433), bidding (5434) and a Postgres installed on the host.
+# The passwords are throwaway defaults for these local containers only.
+services:
+  notification-db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: notification_db
+      POSTGRES_USER: notification
+      POSTGRES_PASSWORD: ${LOCAL_DB_PASSWORD:-notification}
+    ports:
+      - "5435:5432"
+    volumes:
+      - notification-db-local-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U notification -d notification_db"]
+      interval: 5s
+      retries: 10
+
+  # Single Kafka broker in KRaft mode. Send a test event:
+  #   docker compose -f notification-service/docker-compose.local.yml exec kafka \
+  #     /opt/kafka/bin/kafka-console-producer.sh --bootstrap-server localhost:9092 --topic auction.ended
+  #   {"auctionId":1,"sellerId":7,"title":"Ceas","outcome":"SOLD","winnerId":42,"finalPrice":180.00}
+  kafka:
+    image: apache/kafka:3.9.1
+    profiles: ["kafka"]
+    ports:
+      - "9092:9092"
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null"]
+      interval: 10s
+      retries: 10
+
+volumes:
+  notification-db-local-data:

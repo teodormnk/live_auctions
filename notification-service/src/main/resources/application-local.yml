@@ -1,0 +1,25 @@
+# Running from the IDE / mvn spring-boot:run against notification-service/docker-compose.local.yml
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5435/notification_db}
+    username: ${DB_USERNAME:notification}
+    password: ${DB_PASSWORD:notification}
+  # In-browser GraphQL editor: http://localhost:8084/api/notifications/graphiql
+  # (add the headers X-User-Id / X-User-Role yourself, there is no gateway in front)
+  graphql:
+    graphiql:
+      enabled: true
+      path: /api/notifications/graphiql
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+  grpc:
+    client:
+      channels:
+        listing:
+          address: ${LISTING_GRPC_ADDRESS:static://localhost:9082}
+
+eureka:
+  client:
+    enabled: ${EUREKA_ENABLED:false}
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}

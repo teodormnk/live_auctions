@@ -1925,6 +1925,366 @@
           }
         ]
       }
+    },
+    {
+      "name": "Notifications",
+      "item": [
+        {
+          "name": "My notifications",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
+                  "const data = res.data.myNotifications;",
+                  "",
+                  "pm.test('Returns an array, newest first', () => {",
+                  "    pm.expect(data).to.be.an('array');",
+                  "    for (let i = 1; i < data.length; i++) {",
+                  "        pm.expect(data[i - 1].createdAt >= data[i].createdAt).to.be.true;",
+                  "    }",
+                  "});",
+                  "pm.test('Every notification has every field', () => data.forEach(n =>",
+                  "    pm.expect(n).to.include.keys('id', 'type', 'auctionId', 'message', 'read', 'createdAt')));",
+                  "",
+                  "// The next requests use the newest one; they are skipped when there is none",
+                  "pm.environment.set('notificationId', data.length ? data[0].id : '');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-User-Id",
+                "value": "{{buyerId}}"
+              },
+              {
+                "key": "X-User-Role",
+                "value": "BUYER"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query MyNotifications($unreadOnly: Boolean, $limit: Int) {\n  myNotifications(unreadOnly: $unreadOnly, limit: $limit) {\n    id type auctionId message read createdAt\n  }\n}",
+                "variables": "{\n  \"unreadOnly\": false,\n  \"limit\": 50\n}"
+              }
+            },
+            "url": {
+              "raw": "{{notificationUrl}}/api/notifications/graphql",
+              "host": [
+                "{{notificationUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications",
+                "graphql"
+              ]
+            },
+            "description": "The caller's notifications (outbid, won, sold, ...), newest first. Saves the newest id as {{notificationId}}."
+          }
+        },
+        {
+          "name": "Unread count",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
+                  "pm.test('unreadCount is a number >= 0', () => pm.expect(res.data.unreadCount).to.be.a('number').and.at.least(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-User-Id",
+                "value": "{{buyerId}}"
+              },
+              {
+                "key": "X-User-Role",
+                "value": "BUYER"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query {\n  unreadCount\n}",
+                "variables": ""
+              }
+            },
+            "url": {
+              "raw": "{{notificationUrl}}/api/notifications/graphql",
+              "host": [
+                "{{notificationUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications",
+                "graphql"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Mark newest notification read",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('notificationId')) {",
+                  "    console.log('No notification yet: skipping');",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
+                  "pm.test('Notification is now read', () => {",
+                  "    pm.expect(res.data.markNotificationRead.id).to.eql(pm.environment.get('notificationId'));",
+                  "    pm.expect(res.data.markNotificationRead.read).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-User-Id",
+                "value": "{{buyerId}}"
+              },
+              {
+                "key": "X-User-Role",
+                "value": "BUYER"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation MarkRead($id: ID!) {\n  markNotificationRead(id: $id) {\n    id\n    read\n  }\n}",
+                "variables": "{\n  \"id\": \"{{notificationId}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{notificationUrl}}/api/notifications/graphql",
+              "host": [
+                "{{notificationUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications",
+                "graphql"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Mark all read",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
+                  "pm.test('Returns how many were marked', () => pm.expect(res.data.markAllNotificationsRead).to.be.a('number').and.at.least(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-User-Id",
+                "value": "{{buyerId}}"
+              },
+              {
+                "key": "X-User-Role",
+                "value": "BUYER"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation {\n  markAllNotificationsRead\n}",
+                "variables": ""
+              }
+            },
+            "url": {
+              "raw": "{{notificationUrl}}/api/notifications/graphql",
+              "host": [
+                "{{notificationUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications",
+                "graphql"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Mark unknown id -> NOT_FOUND",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('One error classified NOT_FOUND', () => {",
+                  "    pm.expect(res.errors, 'errors').to.have.lengthOf(1);",
+                  "    pm.expect(res.errors[0].extensions.classification).to.eql('NOT_FOUND');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-User-Id",
+                "value": "{{buyerId}}"
+              },
+              {
+                "key": "X-User-Role",
+                "value": "BUYER"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation MarkRead($id: ID!) {\n  markNotificationRead(id: $id) {\n    id\n  }\n}",
+                "variables": "{\n  \"id\": \"00000000-0000-0000-0000-000000000000\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{notificationUrl}}/api/notifications/graphql",
+              "host": [
+                "{{notificationUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications",
+                "graphql"
+              ]
+            },
+            "description": "Another user's notification gives the same answer, so ids can't be probed."
+          }
+        },
+        {
+          "name": "No identity -> UNAUTHORIZED",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Straight at the service: GraphQL error UNAUTHORIZED. Through the Gateway without a token: HTTP 401.",
+                  "if (pm.response.code === 401) {",
+                  "    pm.test('Gateway rejects the request without a token', () => pm.response.to.have.status(401));",
+                  "} else {",
+                  "    const res = pm.response.json();",
+                  "    pm.test('One error classified UNAUTHORIZED', () => {",
+                  "        pm.expect(res.errors, 'errors').to.have.lengthOf(1);",
+                  "        pm.expect(res.errors[0].extensions.classification).to.eql('UNAUTHORIZED');",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query {\n  unreadCount\n}",
+                "variables": ""
+              }
+            },
+            "url": {
+              "raw": "{{notificationUrl}}/api/notifications/graphql",
+              "host": [
+                "{{notificationUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications",
+                "graphql"
+              ]
+            }
+          }
+        }
+      ],
+      "description": "notification-service GraphQL API (there is no REST API). Every request is a POST to {{notificationUrl}}/api/notifications/graphql; the schema is notification-service/src/main/resources/graphql/notification.graphqls. With the `local` profile there is also an in-browser editor at http://localhost:8084/api/notifications/graphiql.\n\n{{notificationUrl}} points straight at notification-service (http://localhost:8084) and the caller is sent as the X-User-Id / X-User-Role headers. To go through the API Gateway instead, set notificationUrl to {{baseUrl}} and put a JWT from auth-service in {{token}}.\n\nReal-time pushes (WebSocket, cannot be saved in a collection): in Postman choose New > WebSocket, URL ws://localhost:8080/ws/notifications, header Authorization: Bearer {{token}}, then Connect. Each new notification for that user arrives as JSON with the same fields as the Notification type. Straight at the service: ws://localhost:8084/ws/notifications with the headers X-User-Id and X-User-Role.",
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{token}}",
+            "type": "string"
+          }
+        ]
+      }
     }
   ]
 }

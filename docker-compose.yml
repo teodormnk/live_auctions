@@ -154,20 +154,21 @@ services:
     build:
       context: .
       dockerfile: notification-service/Dockerfile
-    ports:
-      - "8084:8084"
+    # Reached only through the API Gateway (GraphQL /api/notifications/graphql, WebSocket /ws/notifications)
+    expose:
+      - "8084"
     environment:
+      SPRING_PROFILES_ACTIVE: docker
       DB_URL: jdbc:postgresql://notification-db:5432/notification_db
       DB_USERNAME: notification
       DB_PASSWORD: notification
-      RABBITMQ_HOST: rabbitmq
-      RABBITMQ_USERNAME: ${RABBITMQ_USERNAME:-admin}
-      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-auction}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      LISTING_GRPC_ADDRESS: static://listing-service:9082
       EUREKA_URL: http://discovery-server:8761/eureka
     depends_on:
       notification-db:
         condition: service_healthy
-      rabbitmq:
+      kafka:
         condition: service_healthy
       discovery-server:
         condition: service_healthy
@@ -231,7 +232,7 @@ services:
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
     healthcheck:
-      test: ["CMD", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost9092 > /dev/null"]
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null"]
       interval: 10s
       retries: 10
 
