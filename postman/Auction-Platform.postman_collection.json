@@ -2285,6 +2285,373 @@
           }
         ]
       }
+    },
+    {
+      "name": "Payments",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Every request needs a SOLD auction whose winner is {{buyerId}}: put its id in {{paymentAuctionId}}",
+              "if (!pm.environment.get('paymentAuctionId')) {",
+              "    console.log('paymentAuctionId is empty: skipping ' + pm.info.requestName);",
+              "    pm.execution.skipRequest();",
+              "}"
+            ]
+          }
+        }
+      ],
+      "item": [
+        {
+          "name": "Payment of the auction (winner)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
+                  "const p = res.data.payment;",
+                  "pm.test('Payment has every field', () => pm.expect(p).to.include.keys('id', 'auctionId', 'payerId', 'sellerId',",
+                  "    'amount', 'currency', 'status', 'provider', 'providerRef', 'failureReason', 'createdAt', 'updatedAt'));",
+                  "pm.test('The caller is the payer', () => pm.expect(p.payerId).to.eql(String(pm.environment.get('buyerId'))));",
+                  "pm.test('Created as PENDING (or already paid)', () => pm.expect(p.status).to.be.oneOf(['PENDING', 'FAILED', 'COMPLETED']));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-User-Id",
+                "value": "{{buyerId}}"
+              },
+              {
+                "key": "X-User-Role",
+                "value": "BUYER"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Payment($auctionId: ID!) {\n  payment(auctionId: $auctionId) {\n    id auctionId payerId sellerId amount currency status provider providerRef failureReason createdAt updatedAt\n  }\n}",
+                "variables": "{\n  \"auctionId\": \"{{paymentAuctionId}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{paymentUrl}}/api/payments/graphql",
+              "host": [
+                "{{paymentUrl}}"
+              ],
+              "path": [
+                "api",
+                "payments",
+                "graphql"
+              ]
+            },
+            "description": "Created automatically when the auction ended SOLD (Kafka auction.ended)."
+          }
+        },
+        {
+          "name": "Seller cannot pay -> FORBIDDEN",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('One error classified FORBIDDEN', () => {",
+                  "    pm.expect(res.errors, 'errors').to.have.lengthOf(1);",
+                  "    pm.expect(res.errors[0].extensions.classification).to.eql('FORBIDDEN');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-User-Id",
+                "value": "{{sellerId}}"
+              },
+              {
+                "key": "X-User-Role",
+                "value": "SELLER"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation Pay($auctionId: ID!) {\n  payForAuction(auctionId: $auctionId) {\n    status\n  }\n}",
+                "variables": "{\n  \"auctionId\": \"{{paymentAuctionId}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{paymentUrl}}/api/payments/graphql",
+              "host": [
+                "{{paymentUrl}}"
+              ],
+              "path": [
+                "api",
+                "payments",
+                "graphql"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Pay with a declined test card -> FAILED",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
+                  "const p = res.data.payForAuction;",
+                  "pm.test('Payment is FAILED with a reason', () => {",
+                  "    pm.expect(p.status).to.eql('FAILED');",
+                  "    pm.expect(p.failureReason).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-User-Id",
+                "value": "{{buyerId}}"
+              },
+              {
+                "key": "X-User-Role",
+                "value": "BUYER"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation Pay($auctionId: ID!, $simulateDecline: Boolean) {\n  payForAuction(auctionId: $auctionId, simulateDecline: $simulateDecline) {\n    status provider providerRef failureReason\n  }\n}",
+                "variables": "{\n  \"auctionId\": \"{{paymentAuctionId}}\",\n  \"simulateDecline\": true\n}"
+              }
+            },
+            "url": {
+              "raw": "{{paymentUrl}}/api/payments/graphql",
+              "host": [
+                "{{paymentUrl}}"
+              ],
+              "path": [
+                "api",
+                "payments",
+                "graphql"
+              ]
+            },
+            "description": "Stripe test card pm_card_chargeDeclined (or the simulated equivalent). The winner gets a PAYMENT_FAILED notification and can pay again."
+          }
+        },
+        {
+          "name": "Pay (winner) -> COMPLETED",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
+                  "const p = res.data.payForAuction;",
+                  "pm.test('Payment is COMPLETED', () => {",
+                  "    pm.expect(p.status).to.eql('COMPLETED');",
+                  "    pm.expect(p.failureReason).to.be.null;",
+                  "    pm.expect(p.provider).to.be.oneOf(['STRIPE', 'SIMULATED']);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-User-Id",
+                "value": "{{buyerId}}"
+              },
+              {
+                "key": "X-User-Role",
+                "value": "BUYER"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation Pay($auctionId: ID!) {\n  payForAuction(auctionId: $auctionId) {\n    status provider providerRef failureReason amount currency\n  }\n}",
+                "variables": "{\n  \"auctionId\": \"{{paymentAuctionId}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{paymentUrl}}/api/payments/graphql",
+              "host": [
+                "{{paymentUrl}}"
+              ],
+              "path": [
+                "api",
+                "payments",
+                "graphql"
+              ]
+            },
+            "description": "Stripe test card pm_card_visa (or simulated). Winner and seller get PAYMENT_COMPLETED notifications."
+          }
+        },
+        {
+          "name": "Pay again -> CONFLICT",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('One error classified CONFLICT', () => {",
+                  "    pm.expect(res.errors, 'errors').to.have.lengthOf(1);",
+                  "    pm.expect(res.errors[0].extensions.classification).to.eql('CONFLICT');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-User-Id",
+                "value": "{{buyerId}}"
+              },
+              {
+                "key": "X-User-Role",
+                "value": "BUYER"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation Pay($auctionId: ID!) {\n  payForAuction(auctionId: $auctionId) {\n    status\n  }\n}",
+                "variables": "{\n  \"auctionId\": \"{{paymentAuctionId}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{paymentUrl}}/api/payments/graphql",
+              "host": [
+                "{{paymentUrl}}"
+              ],
+              "path": [
+                "api",
+                "payments",
+                "graphql"
+              ]
+            }
+          }
+        },
+        {
+          "name": "My payments (seller)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
+                  "pm.test('Contains the paid auction', () => {",
+                  "    const p = res.data.myPayments.find(x => x.auctionId === String(pm.environment.get('paymentAuctionId')));",
+                  "    pm.expect(p, 'payment').to.exist;",
+                  "    pm.expect(p.status).to.eql('COMPLETED');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-User-Id",
+                "value": "{{sellerId}}"
+              },
+              {
+                "key": "X-User-Role",
+                "value": "SELLER"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query {\n  myPayments {\n    auctionId payerId amount currency status updatedAt\n  }\n}",
+                "variables": ""
+              }
+            },
+            "url": {
+              "raw": "{{paymentUrl}}/api/payments/graphql",
+              "host": [
+                "{{paymentUrl}}"
+              ],
+              "path": [
+                "api",
+                "payments",
+                "graphql"
+              ]
+            }
+          }
+        }
+      ],
+      "description": "payment-service GraphQL API. Every request is a POST to {{paymentUrl}}/api/payments/graphql; the schema is payment-service/src/main/resources/graphql/payment.graphqls.\n\nA payment is created automatically (PENDING) when an auction ends SOLD. Before running this folder, put the id of such an auction, won by {{buyerId}} and sold by {{sellerId}}, in {{paymentAuctionId}}; otherwise the requests are skipped.\n\nWithout STRIPE_SECRET_KEY in .env the payments are SIMULATED; with a Stripe test key (sk_test_...) they go through Stripe test mode and appear in the Stripe dashboard (test data).\n\n{{paymentUrl}} points straight at payment-service (http://localhost:8085, local profile) with the X-User-Id / X-User-Role headers. To go through the API Gateway, set paymentUrl to {{baseUrl}} and put a JWT in {{token}}.",
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{token}}",
+            "type": "string"
+          }
+        ]
+      }
     }
   ]
 }

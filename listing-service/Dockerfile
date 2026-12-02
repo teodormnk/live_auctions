@@ -10,6 +10,7 @@ COPY bidding-service/pom.xml bidding-service/pom.xml
 COPY api-gateway/pom.xml api-gateway/pom.xml
 COPY notification-service/pom.xml notification-service/pom.xml
 COPY auth-service/pom.xml auth-service/pom.xml
+COPY payment-service/pom.xml payment-service/pom.xml
 
 # com.auction:contracts is built below from source, so don't try to download it here
 RUN mvn -B -pl listing-service -am dependency:go-offline -DexcludeGroupIds=com.auction

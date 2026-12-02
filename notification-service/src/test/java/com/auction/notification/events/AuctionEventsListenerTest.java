@@ -108,6 +108,43 @@ class AuctionEventsListenerTest {
     }
 
     @Test
+    void paymentPendingNotifiesPayerAndSeller() throws Exception {
+        listener.onPaymentPending("""
+                {"auctionId":12,"paymentId":"6f1c0a7e-0000-0000-0000-000000000001","payerId":42,"sellerId":7,
+                 "amount":180,"currency":"ron","status":"PENDING","provider":"SIMULATED","failureReason":null,
+                 "timestamp":"2030-01-01T10:00:00Z"}""");
+
+        verify(notifications).notify(eq(42L), eq(NotificationType.PAYMENT_PENDING), eq(12L),
+                contains("180.00 RON"), eq("PAYMENT_PENDING:12:payer"));
+        verify(notifications).notify(eq(7L), eq(NotificationType.PAYMENT_PENDING), eq(12L), anyString(),
+                eq("PAYMENT_PENDING:12:seller"));
+        verifyNoMoreInteractions(notifications);
+    }
+
+    @Test
+    void paymentCompletedTellsTheSellerToShip() throws Exception {
+        listener.onPaymentCompleted("""
+                {"auctionId":12,"payerId":42,"sellerId":7,"amount":180.00,"currency":"ron","status":"COMPLETED",
+                 "timestamp":"2030-01-01T10:05:00Z"}""");
+
+        verify(notifications).notify(eq(42L), eq(NotificationType.PAYMENT_COMPLETED), eq(12L), anyString(),
+                eq("PAYMENT_COMPLETED:12:payer"));
+        verify(notifications).notify(eq(7L), eq(NotificationType.PAYMENT_COMPLETED), eq(12L),
+                contains("expedia"), eq("PAYMENT_COMPLETED:12:seller"));
+    }
+
+    @Test
+    void paymentFailedNotifiesThePayerWithTheReason() throws Exception {
+        listener.onPaymentFailed("""
+                {"auctionId":12,"payerId":42,"sellerId":7,"amount":180.00,"currency":"ron","status":"FAILED",
+                 "failureReason":"Your card was declined.","timestamp":"2030-01-01T10:05:00Z"}""");
+
+        verify(notifications).notify(eq(42L), eq(NotificationType.PAYMENT_FAILED), eq(12L),
+                contains("Your card was declined."), eq("PAYMENT_FAILED:12:2030-01-01T10:05:00Z"));
+        verifyNoMoreInteractions(notifications);
+    }
+
+    @Test
     void malformedJsonIsRejected() {
         assertThatThrownBy(() -> listener.onAuctionEnded("not json"))
                 .isInstanceOf(JsonProcessingException.class);

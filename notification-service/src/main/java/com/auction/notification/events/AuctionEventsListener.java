@@ -75,6 +75,44 @@ public class AuctionEventsListener {
                         "NEW_BID:%d:%d:%s".formatted(event.auctionId(), event.bidderId(), money(event.amount()))));
     }
 
+    @KafkaListener(topics = KafkaConfig.PAYMENT_PENDING_TOPIC)
+    public void onPaymentPending(String json) throws JsonProcessingException {
+        PaymentEvent event = objectMapper.readValue(json, PaymentEvent.class);
+        String amount = money(event.amount()) + " " + currency(event);
+        notifications.notify(event.payerId(), NotificationType.PAYMENT_PENDING, event.auctionId(),
+                "Ai de plătit %s pentru licitația #%d.".formatted(amount, event.auctionId()),
+                "PAYMENT_PENDING:%d:payer".formatted(event.auctionId()));
+        notifications.notify(event.sellerId(), NotificationType.PAYMENT_PENDING, event.auctionId(),
+                "Se așteaptă plata de %s de la câștigătorul licitației #%d.".formatted(amount, event.auctionId()),
+                "PAYMENT_PENDING:%d:seller".formatted(event.auctionId()));
+    }
+
+    @KafkaListener(topics = KafkaConfig.PAYMENT_COMPLETED_TOPIC)
+    public void onPaymentCompleted(String json) throws JsonProcessingException {
+        PaymentEvent event = objectMapper.readValue(json, PaymentEvent.class);
+        String amount = money(event.amount()) + " " + currency(event);
+        notifications.notify(event.payerId(), NotificationType.PAYMENT_COMPLETED, event.auctionId(),
+                "Plata de %s pentru licitația #%d a fost confirmată.".formatted(amount, event.auctionId()),
+                "PAYMENT_COMPLETED:%d:payer".formatted(event.auctionId()));
+        notifications.notify(event.sellerId(), NotificationType.PAYMENT_COMPLETED, event.auctionId(),
+                "Ai primit plata de %s pentru licitația #%d. Poți expedia coletul.".formatted(amount, event.auctionId()),
+                "PAYMENT_COMPLETED:%d:seller".formatted(event.auctionId()));
+    }
+
+    /** A payment can fail several times (the winner retries), so the key includes the event time. */
+    @KafkaListener(topics = KafkaConfig.PAYMENT_FAILED_TOPIC)
+    public void onPaymentFailed(String json) throws JsonProcessingException {
+        PaymentEvent event = objectMapper.readValue(json, PaymentEvent.class);
+        notifications.notify(event.payerId(), NotificationType.PAYMENT_FAILED, event.auctionId(),
+                "Plata pentru licitația #%d a eșuat: %s Poți încerca din nou.".formatted(event.auctionId(),
+                        event.failureReason() == null ? "" : event.failureReason()),
+                "PAYMENT_FAILED:%d:%s".formatted(event.auctionId(), event.timestamp()));
+    }
+
+    private static String currency(PaymentEvent event) {
+        return event.currency() == null ? "" : event.currency().toUpperCase();
+    }
+
     private static String name(Long auctionId, String title) {
         return title == null ? "#" + auctionId : "„%s” (#%d)".formatted(title, auctionId);
     }

@@ -24,6 +24,9 @@ public class KafkaConfig {
     public static final String AUCTION_ENDED_TOPIC = "auction.ended";
     public static final String BID_PLACED_TOPIC = "bid.placed";
     public static final String BIDDER_OUTBID_TOPIC = "bidder.outbid";
+    public static final String PAYMENT_PENDING_TOPIC = "payment.pending";
+    public static final String PAYMENT_COMPLETED_TOPIC = "payment.completed";
+    public static final String PAYMENT_FAILED_TOPIC = "payment.failed";
 
     /*
      * The producers create their topics too; declaring them here as well (same settings) means
@@ -47,6 +50,21 @@ public class KafkaConfig {
     @Bean
     public NewTopic bidderOutbidTopic() {
         return topic(BIDDER_OUTBID_TOPIC);
+    }
+
+    @Bean
+    public NewTopic paymentPendingTopic() {
+        return topic(PAYMENT_PENDING_TOPIC);
+    }
+
+    @Bean
+    public NewTopic paymentCompletedTopic() {
+        return topic(PAYMENT_COMPLETED_TOPIC);
+    }
+
+    @Bean
+    public NewTopic paymentFailedTopic() {
+        return topic(PAYMENT_FAILED_TOPIC);
     }
 
     /**
