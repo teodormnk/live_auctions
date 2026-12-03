@@ -1,0 +1,28 @@
+# For running payment-service alone with the `local` profile (from the IDE / mvn spring-boot:run).
+#   Postgres:  docker compose -f payment-service/docker-compose.local.yml up -d
+#   Kafka:     docker compose up -d kafka   (the project's broker, reachable from the host on localhost:9094)
+# Port 5436 avoids clashing with listing (5433), bidding (5434), notification (5435) and a host Postgres.
+# The passwords are throwaway defaults for these local containers only.
+#
+# Simulate a sold auction:
+#   docker compose exec kafka /opt/kafka/bin/kafka-console-producer.sh \
+#     --bootstrap-server localhost:9092 --topic auction.ended
+#   {"auctionId":1,"sellerId":7,"title":"Ceas","outcome":"SOLD","winnerId":42,"finalPrice":180.00}
+services:
+  payment-db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: payment_db
+      POSTGRES_USER: payment
+      POSTGRES_PASSWORD: ${LOCAL_DB_PASSWORD:-payment}
+    ports:
+      - "5436:5432"
+    volumes:
+      - payment-db-local-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U payment -d payment_db"]
+      interval: 5s
+      retries: 10
+
+volumes:
+  payment-db-local-data:

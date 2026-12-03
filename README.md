@@ -41,8 +41,8 @@ Spre deosebire de un magazin clasic, prețul evoluează în timp, iar cele mai c
 - Înregistrare, autentificare și roluri (`BUYER`, `SELLER`, `ADMIN`) cu JWT.
 - Creare și căutare listări; ciclu de viață automat **SCHEDULED → ACTIVE → ENDED**.
 - Plasare oferte cu validare (fereastră de timp, sumă minimă, vânzătorul nu poate licita la propriul articol).
-- Notificări (depășit, câștigat, plată în așteptare): salvate și consultabile prin REST, plus transmitere în timp real prin WebSocket simplu (opțional, verificabil din Postman).
-- Plată prin **Stripe (test mode)**, conform arhitecturii propuse.
+- Notificări (depășit, câștigat, plată în așteptare): salvate și consultabile prin GraphQL (`POST /api/notifications/graphql`), plus transmitere în timp real prin WebSocket simplu, doar către destinatar (verificabil din Postman).
+- Plată automată la închidere: `payment-service` creează plata câștigătorului; plata se face prin **Stripe (test mode)** dacă există o cheie de test în `.env`, altfel este simulată.
 - Endpoint-uri de administrare și log-uri structurate ale evenimentelor majore.
 
 ### În afara scopului (de discutat)
@@ -64,8 +64,8 @@ Aplicația este formată din **servicii de infrastructură** (Eureka, Gateway) �
 | `auth-service` | 8081 | Înregistrare, login și emitere JWT. | `auth_db` |
 | `listing-service` | 8082 | GraphQL pentru licitații și ciclul lor de viață (`SCHEDULED → ACTIVE → ENDED`); declară câștigătorul la închidere. | `listing_db` |
 | `bidding-service` | 8083 | Primește și validează ofertele; gestionează cea mai mare ofertă și ordinea corectă în condiții de concurență. | `bidding_db` |
-| `notification-service` | 8084 | Consumă evenimente Kafka și salvează notificări. REST: `GET /api/notifications`; WebSocket opțional. | `notification_db` |
-| `payment-service` | 8085 | Serviciu prevăzut în arhitectură pentru plăți Stripe (test mode) și webhook-uri. | `payment_db` |
+| `notification-service` | 8084 | Consumă evenimente Kafka și salvează notificări. GraphQL: `POST /api/notifications/graphql`; WebSocket `/ws/notifications`; gRPC către listing pentru vânzătorul unei oferte. | `notification_db` |
+| `payment-service` | 8085 | Creează plata câștigătorului la `auction.ended` (SOLD), o încasează prin Stripe (test mode) sau simulat, primește webhook-ul Stripe și publică evenimentele de plată. GraphQL: `POST /api/payments/graphql`. | `payment_db` |
 
 ### Comunicarea între servicii
 
@@ -74,11 +74,11 @@ Aplicația este formată din **servicii de infrastructură** (Eureka, Gateway) �
 
 | Eveniment | Topic Kafka | Producător | Consumator(i) configurați |
 |---|---|---|---|
-| `AuctionActivated` | `auction.activated` | `listing-service` | — |
-| `BidPlaced` | `bid.placed` | `bidding-service` | — |
+| `AuctionActivated` | `auction.activated` | `listing-service` | `notification-service` |
+| `BidPlaced` | `bid.placed` | `bidding-service` | `notification-service` (anunță vânzătorul) |
 | `BidderOutbid` | `bidder.outbid` | `bidding-service` | `notification-service` |
-| `AuctionEnded` | `auction.ended` | `listing-service` | `notification-service`, `bidding-service` |
-| Evenimente de plată | — | — | Fluxul de plată este prevăzut arhitectural, dar nu este configurat în fluxul Kafka curent. |
+| `AuctionEnded` | `auction.ended` | `listing-service` | `notification-service`, `bidding-service`, `payment-service` |
+| `PaymentPending` / `PaymentCompleted` / `PaymentFailed` | `payment.pending`, `payment.completed`, `payment.failed` | `payment-service` | `notification-service` |
 
 Kafka folosește un broker KRaft pentru dezvoltare. Serviciile din Docker Compose se conectează la `kafka:9092`; clienții rulați pe host se conectează la `localhost:9094`.
 
@@ -104,7 +104,7 @@ flowchart TB
         LIST["listing-service<br/>:8082"]
         BID["bidding-service<br/>:8083"]
         NOTIF["notification-service<br/>:8084"]
-        PAY["payment-service<br/>:8085<br/>(prevăzut arhitectural)"]
+        PAY["payment-service<br/>:8085"]
     end
 
     subgraph DATA["Baze de date (PostgreSQL)"]
@@ -124,12 +124,14 @@ flowchart TB
     GW -- "route" --> LIST
     GW -- "route" --> BID
     GW -- "route" --> NOTIF
+    GW -- "route" --> PAY
 
     GW -. "descoperă instanțe" .-> EUR
     AUTH -. "register / heartbeat" .-> EUR
     LIST -. "register / heartbeat" .-> EUR
     BID -. "register / heartbeat" .-> EUR
     NOTIF -. "register / heartbeat" .-> EUR
+    PAY -. "register / heartbeat" .-> EUR
 
     BID -- "REST/GraphQL: stare licitație" --> LIST
 
@@ -137,6 +139,9 @@ flowchart TB
     BID -- "bid.placed, bidder.outbid" --> KAFKA
     KAFKA -- "auction.ended, bidder.outbid" --> NOTIF
     KAFKA -- "auction.ended" --> BID
+    KAFKA -- "auction.ended" --> PAY
+    PAY -- "payment.pending / completed / failed" --> KAFKA
+    KAFKA -- "payment.*" --> NOTIF
 
     AUTH --- DB1
     LIST --- DB2
@@ -146,7 +151,7 @@ flowchart TB
     PAY <-- "API + webhook" --> STRIPE
 ```
 
-**Cum se citește:** clientul trimite cererile API prin Gateway. Gateway-ul folosește Eureka pentru a găsi serviciul țintă, validează JWT-urile pe rutele protejate și transmite identitatea utilizatorului în antete interne. Fiecare serviciu scrie doar în propria bază de date. Evenimentele asincrone circulă prin Kafka. REST-ul notificărilor este accesibil prin Gateway la `GET /api/notifications`; ruta necesită JWT.
+**Cum se citește:** clientul trimite cererile API prin Gateway. Gateway-ul folosește Eureka pentru a găsi serviciul țintă, validează JWT-urile pe rutele protejate și transmite identitatea utilizatorului în antete interne. Fiecare serviciu scrie doar în propria bază de date. Evenimentele asincrone circulă prin Kafka. Notificările sunt accesibile prin Gateway la `POST /api/notifications/graphql` și `ws://.../ws/notifications`; ambele rute necesită JWT.
 
 ---
 
@@ -177,7 +182,7 @@ sequenceDiagram
     BID->>K: bidder.outbid (dacă exista o ofertă anterioară)
     K->>N: bidder.outbid
     N->>DB: salvează notificarea
-    B->>GW: GET /api/notifications + JWT
+    B->>GW: POST /api/notifications/graphql (myNotifications) + JWT
     GW->>N: forward cu X-User-Id derivat din JWT
     N-->>B: notificările utilizatorului
 ```
@@ -204,9 +209,17 @@ sequenceDiagram
     LIST->>K: auction.ended {winnerId, finalPrice}
     K->>BID: auction.ended (blochează alte oferte)
     K->>N: auction.ended (notificări)
-    Note over PAY,ST: Integrarea plăților este prevăzută arhitectural.
-    PAY->>ST: creează PaymentIntent
-    ST-->>PAY: webhook payment_succeeded
+    K->>PAY: auction.ended (SOLD)
+    PAY->>PAY: plată PENDING (una per licitație)
+    PAY->>ST: creează PaymentIntent (doar cu cheie Stripe)
+    PAY->>K: payment.pending
+    K->>N: „ai de plătit” / „se așteaptă plata”
+    actor W as Câștigător (Postman)
+    W->>PAY: payForAuction (GraphQL, prin Gateway)
+    PAY->>ST: confirmă PaymentIntent cu card de test
+    ST-->>PAY: succeeded / declined (+ webhook opțional)
+    PAY->>K: payment.completed sau payment.failed
+    K->>N: „plată confirmată” / „expediază coletul”
 ```
 
 ### 4.3 Ciclul de viață al unei licitații
@@ -239,10 +252,10 @@ Schiță inițială; câmpurile se rafinează în implementare.
 - `auction_state(auction_id, highest_bid_id, highest_amount, version)` — stare sincronizată la fiecare ofertă
 
 **notification_db**
-- `notifications(id, user_id, type, payload, read, created_at)`
+- `notifications(id, user_id, type, auction_id, message, is_read, created_at, dedup_key)` — `dedup_key` unic, ca un eveniment Kafka livrat de două ori să nu creeze două notificări
 
 **payment_db**
-- `payments(id, auction_id, payer_id, seller_id, amount, provider_ref, status, created_at)`
+- `payments(id, auction_id UNIQUE, payer_id, seller_id, amount, currency, status, provider, provider_ref, failure_reason, created_at, updated_at, version)` — `auction_id` unic, ca un `auction.ended` livrat de două ori să nu creeze două plăți
 
 > Referințele între servicii (`seller_id`, `auction_id`) sunt identificatori simpli, fără foreign key între baze de date diferite.
 
@@ -258,11 +271,11 @@ Schiță inițială; câmpurile se rafinează în implementare.
 | API Gateway | **Spring Cloud Gateway** | Rutare și validarea JWT la intrarea în API. |
 | Comunicare sincronă | **REST/GraphQL, Spring Cloud OpenFeign și LoadBalancer** | Apeluri între servicii după nume logic. |
 | Comunicare asincronă | **Apache Kafka** (Spring Kafka, KRaft) | Evenimente persistente între servicii; brokerul de dezvoltare rulează în Docker Compose. |
-| Timp real către client | **WebSocket simplu** în `notification-service`, plus REST pentru istoricul notificărilor | REST-ul poate fi verificat din Postman; WebSocket este opțional. |
+| Timp real către client | **WebSocket simplu** în `notification-service`, plus GraphQL pentru istoricul notificărilor | GraphQL poate fi verificat din Postman (și în Collection Runner); WebSocket-ul manual, din Postman. |
 | Securitate | **Spring Security + JWT** | JWT emis de `auth-service`, validat de Gateway pe rutele protejate. |
 | Baze de date | **PostgreSQL 16** | Bază de date separată pentru fiecare serviciu. |
 | Migrări schemă | **Flyway**, unde este configurat | Versionarea schemei bazelor de date. |
-| Plăți | **Stripe** (test mode) | Integrare de test, fără bani reali. |
+| Plăți | **Stripe** (test mode, `stripe-java`) sau plată simulată | Fără bani reali; cheile `sk_live_` sunt refuzate. Fără cheie în `.env`, plățile sunt simulate, ca proiectul să ruleze fără cont Stripe. |
 | Containerizare | **Docker + Docker Compose**, build multi-stage per serviciu | Pornirea infrastructurii și serviciilor local. |
 | Testare API | **Postman** | Testarea endpoint-urilor și a fluxurilor. |
 | Testare cod | **JUnit 5, Mockito, Testcontainers** | Teste unitare și de integrare. |
@@ -296,7 +309,7 @@ Kafka folosește două adrese, în funcție de locul din care se conectează cli
 
 Brokerul folosește listener-ele `INTERNAL` și `EXTERNAL`, plus listener-ul `CONTROLLER` necesar modului KRaft. În configurația locală este un singur broker, potrivit pentru dezvoltare, nu pentru disponibilitate ridicată.
 
-Porturile publicate pentru dezvoltare sunt Gateway `8080`, Eureka `8761`, auth-service `8081` și Kafka `9094`. Bazele de date și serviciile interne, inclusiv `notification-service`, nu trebuie accesate direct din host; folosește Gateway-ul. Pentru notificări, endpoint-ul este `GET http://localhost:8080/api/notifications` și necesită JWT.
+Porturile publicate pentru dezvoltare sunt Gateway `8080`, Eureka `8761`, auth-service `8081` și Kafka `9094`. Bazele de date și serviciile interne, inclusiv `notification-service`, nu trebuie accesate direct din host; folosește Gateway-ul. Pentru notificări, endpoint-ul este `POST http://localhost:8080/api/notifications/graphql`, iar pentru plăți `POST http://localhost:8080/api/payments/graphql`; ambele necesită JWT.
 
 Configurația sensibilă (parole, chei Stripe și secretul JWT) se păstrează în `.env`, care nu se încarcă în Git. Repository-ul trebuie să conțină doar valori demonstrative în `.env.example`. În rețeaua Compose, serviciile se conectează folosind numele serviciului, de exemplu `kafka:9092` sau `discovery-server:8761/eureka`.
 
@@ -309,8 +322,8 @@ Configurația sensibilă (parole, chei Stripe și secretul JWT) se păstrează �
 - `Auction-Platform.postman_collection.json` — colecția API, organizată pe funcționalități.
 - `local.postman_environment.json` — environment local cu `baseUrl=http://localhost:8080` și variabilele necesare testelor.
 - Cererile pentru rutele protejate folosesc **Bearer Token**. Nu trimite manual `X-User-Id` prin Gateway; Gateway-ul derivă identitatea și rolul din JWT.
-- Cererile merg prin Gateway. Pentru notificări folosește `GET http://localhost:8080/api/notifications`; tokenul determină utilizatorul ale cărui notificări sunt returnate.
-- WebSocket-ul notificărilor poate fi testat separat din Postman la `ws://localhost:8080/ws/notifications`, dacă este configurat în stack.
+- Cererile merg prin Gateway. Pentru notificări folosește `POST http://localhost:8080/api/notifications/graphql` (query `myNotifications`); tokenul determină utilizatorul ale cărui notificări sunt returnate.
+- WebSocket-ul notificărilor poate fi testat separat din Postman la `ws://localhost:8080/ws/notifications`, cu antetul `Authorization: Bearer <token>`; fiecare utilizator primește doar notificările lui. Detalii: `notification-service/README.md`.
 
 Fluxul manual principal:
 
@@ -320,8 +333,9 @@ Fluxul manual principal:
 4. Așteaptă ca licitația să devină `ACTIVE`.
 5. Primul cumpărător plasează o ofertă la `POST /api/bids`.
 6. Al doilea cumpărător plasează o ofertă mai mare.
-7. Cu tokenul primului cumpărător, verifică `GET /api/notifications`; răspunsul trebuie să conțină o notificare `OUTBID`.
-8. Verifică și cazurile negative: fără token la o rută protejată (`401`), rol greșit (`403`) și ofertă după închiderea licitației (`409`).
+7. Cu tokenul primului cumpărător, verifică `myNotifications` la `POST /api/notifications/graphql`; răspunsul trebuie să conțină o notificare `OUTBID`.
+8. După închidere, cu tokenul câștigătorului, plătește cu `payForAuction` la `POST /api/payments/graphql`; plata devine `COMPLETED`, iar vânzătorul primește notificarea `PAYMENT_COMPLETED`.
+9. Verifică și cazurile negative: fără token la o rută protejată (`401`), rol greșit (`403`) și ofertă după închiderea licitației (`409`).
 
 ---
 
