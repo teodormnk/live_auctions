@@ -15,6 +15,7 @@ COPY contracts/pom.xml contracts/pom.xml
 RUN mvn -B -pl bidding-service -am dependency:go-offline
 
 COPY bidding-service/src bidding-service/src
+COPY contracts/src contracts/src
 
 RUN mvn -B -pl bidding-service -am clean package -DskipTests
 

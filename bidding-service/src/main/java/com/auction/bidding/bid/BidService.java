@@ -3,6 +3,7 @@ package com.auction.bidding.bid;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Optional;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -117,18 +118,22 @@ public class BidService {
         return new BidResult(bid, previousBidderId);
     }
 
-    @Transactional(readOnly = true)
-    public HighestBidResponse highest(Long auctionId) {
-        Bid bid = bidRepository.findTopByAuctionIdOrderByAmountDescPlacedAtAsc(auctionId)
-                .orElseThrow(() -> HttpExceptions.notFound("No bids found"));
-        return new HighestBidResponse(bid.getBidderId(), bid.getAmount());
-    }
-
     @Transactional
     public void markEnded(Long auctionId) {
         AuctionState state = stateRepository.findById(auctionId).orElseGet(() -> newAuctionState(auctionId));
         state.setEnded(true);
         stateRepository.save(state);
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<HighestBidResponse> findHighest(Long auctionId) {
+        return bidRepository.findTopByAuctionIdOrderByAmountDescPlacedAtAsc(auctionId)
+                .map(bid -> new HighestBidResponse(bid.getBidderId(), bid.getAmount()));
+    }
+
+    @Transactional(readOnly = true)
+    public HighestBidResponse highest(Long auctionId) {
+        return findHighest(auctionId).orElseThrow(() -> HttpExceptions.notFound("No bids found"));
     }
 
     private AuctionState newAuctionState(Long auctionId) {

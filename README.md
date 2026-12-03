@@ -69,7 +69,7 @@ Aplicația este formată din **servicii de infrastructură** (Eureka, Gateway) �
 
 ### Comunicarea între servicii
 
-- **Sincronă (REST/GraphQL):** când răspunsul este necesar imediat. De exemplu, `bidding-service` consultă `listing-service` pentru starea și prețul curent al licitației.
+- **Sincronă (REST/GraphQL/gRPC):** când răspunsul este necesar imediat. API-urile pentru clienți sunt REST sau GraphQL; între `bidding-service` și `listing-service`, starea licitației și oferta maximă se schimbă prin gRPC.
 - **Asincronă (evenimente Kafka):** pentru evenimente care trebuie procesate fără ca serviciile să se blocheze reciproc.
 
 | Eveniment | Topic Kafka | Producător | Consumator(i) configurați |
@@ -133,7 +133,8 @@ flowchart TB
     NOTIF -. "register / heartbeat" .-> EUR
     PAY -. "register / heartbeat" .-> EUR
 
-    BID -- "REST/GraphQL: stare licitație" --> LIST
+    BID -- "gRPC GetAuction" --> LIST
+    LIST -- "gRPC GetHighestBid" --> BID
 
     LIST -- "auction.activated, auction.ended" --> KAFKA
     BID -- "bid.placed, bidder.outbid" --> KAFKA
@@ -269,7 +270,7 @@ Schiță inițială; câmpurile se rafinează în implementare.
 | Framework microservicii | **Spring Boot 3.x** (Web, Data JPA, Validation, Security, Actuator) | Integrare cu Eureka și infrastructura Spring. |
 | Service Discovery | **Spring Cloud Netflix Eureka** | Registru și descoperirea serviciilor. |
 | API Gateway | **Spring Cloud Gateway** | Rutare și validarea JWT la intrarea în API. |
-| Comunicare sincronă | **REST/GraphQL, Spring Cloud OpenFeign și LoadBalancer** | Apeluri între servicii după nume logic. |
+| Comunicare sincronă | **REST/GraphQL pentru API-uri publice; gRPC pentru bidding ↔ listing** | Apeluri interne folosesc contractele protobuf din `contracts`; REST-ul rămâne disponibil pentru compatibilitate. |
 | Comunicare asincronă | **Apache Kafka** (Spring Kafka, KRaft) | Evenimente persistente între servicii; brokerul de dezvoltare rulează în Docker Compose. |
 | Timp real către client | **WebSocket simplu** în `notification-service`, plus GraphQL pentru istoricul notificărilor | GraphQL poate fi verificat din Postman (și în Collection Runner); WebSocket-ul manual, din Postman. |
 | Securitate | **Spring Security + JWT** | JWT emis de `auth-service`, validat de Gateway pe rutele protejate. |
