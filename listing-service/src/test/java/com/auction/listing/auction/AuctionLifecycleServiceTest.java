@@ -117,7 +117,8 @@ class AuctionLifecycleServiceTest {
     void closesWithNoWinnerWhenHighestBidIsBelowReservePrice() {
         givenActiveAuctionDueToEnd(1L);
         givenHighestBid(1L, "149.99");
-        when(repository.closeIfActive(1L, AuctionOutcome.NO_WINNER, null, START_PRICE)).thenReturn(1);
+        // Unsold, but the stored price is the highest bid from bidding-service, not our maybe-stale currentPrice
+        when(repository.closeIfActive(1L, AuctionOutcome.NO_WINNER, null, new BigDecimal("149.99"))).thenReturn(1);
 
         assertThat(service.closeDueAuctions()).isEqualTo(1);
         assertThat(publishedEndedEvent()).isEqualTo(new AuctionEnded(1L, SELLER_ID, "Vintage watch",

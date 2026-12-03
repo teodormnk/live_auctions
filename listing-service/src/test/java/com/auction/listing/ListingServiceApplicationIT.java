@@ -6,7 +6,7 @@ import org.springframework.context.annotation.Import;
 
 @SpringBootTest(properties = {"eureka.client.enabled=false", "spring.grpc.server.port=0"})
 @Import(TestcontainersConfiguration.class)
-class ListingServiceApplicationTests {
+class ListingServiceApplicationIT {
 
     @Test
     void contextLoads() {
