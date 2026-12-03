@@ -3,7 +3,7 @@ package com.auction.authservice.config;
 import com.auction.authservice.user.Role;
 import com.auction.authservice.user.User;
 import com.auction.authservice.user.UserRepository;
-import org.flywaydb.core.internal.util.StringUtils;
+import org.springframework.util.StringUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -29,7 +29,7 @@ public class AdminUserInitializer implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-        if(!StringUtils.hasText(username) || !StringUtils.hasText(email)) {
+        if(!StringUtils.hasText(username) || !StringUtils.hasText(email) || !StringUtils.hasText(password)) {
             throw new IllegalStateException("Admin username, email and password must be configured!");
         }
 
@@ -38,6 +38,10 @@ public class AdminUserInitializer implements CommandLineRunner {
             User user = existingUser.get();
             if(user.getRole() != Role.ADMIN || !email.equals(user.getEmail())) {
                 throw new IllegalStateException("Configured admin username is already used by another account");
+            }
+            if(!passwordEncoder.matches(password, user.getPasswordHash())) {
+                user.updatePasswordHash(passwordEncoder.encode(password));
+                userRepository.save(user);
             }
             return;
         }
