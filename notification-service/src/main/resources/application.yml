@@ -4,23 +4,34 @@ server:
 spring:
   application:
     name: notification-service
-  datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/notification_db}
-    username: ${DB_USERNAME:auction}
-    password: ${DB_PASSWORD:secret}
+  profiles:
+    default: local
   jpa:
+    open-in-view: false
     hibernate:
-      ddl-auto: update
-    show-sql: true
+      ddl-auto: validate   # schema is owned by Flyway
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+  graphql:
+    http:
+      # Under /api/notifications/** so one API Gateway route (and JWT check) covers it
+      path: /api/notifications/graphql
   kafka:
-    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9094}
     consumer:
+      # One group for the service: each event is handled by one instance of notification-service
       group-id: notification-service
+      # On the very first start, also read events published before the service was running
       auto-offset-reset: earliest
-      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
-      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+  grpc:
+    client:
+      channels:
+        listing:
+          # Convention: gRPC port = HTTP port + 1000 (listing-service: 8082 -> 9082)
+          address: ${LISTING_GRPC_ADDRESS:static://localhost:9082}
 
-eureka:
-  client:
-    service-url:
-      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

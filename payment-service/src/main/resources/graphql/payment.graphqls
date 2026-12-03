@@ -1,0 +1,55 @@
+"ISO-8601 instant, e.g. 2030-01-01T10:00:00Z"
+scalar DateTime
+
+"Exact decimal number for money, e.g. 180.50."
+scalar BigDecimal
+
+enum PaymentStatus {
+    "Created when the auction was sold; waiting for the winner to pay."
+    PENDING
+    "Paid. Final."
+    COMPLETED
+    "The last attempt was declined; the winner can pay again."
+    FAILED
+}
+
+type Payment {
+    id: ID!
+    auctionId: ID!
+    "The winner of the auction."
+    payerId: ID!
+    sellerId: ID!
+    amount: BigDecimal!
+    "Lower-case ISO code, e.g. ron."
+    currency: String!
+    status: PaymentStatus!
+    "STRIPE (test mode) or SIMULATED."
+    provider: String!
+    "Stripe PaymentIntent id (pi_...) or simulated id (sim_...)."
+    providerRef: String
+    "Why the last attempt failed; null unless FAILED."
+    failureReason: String
+    createdAt: DateTime!
+    updatedAt: DateTime!
+}
+
+"""
+Every operation needs the caller: the API Gateway sets X-User-Id / X-User-Role from the JWT.
+Errors are in errors[].extensions.classification: UNAUTHORIZED, FORBIDDEN, NOT_FOUND, CONFLICT,
+PROVIDER_UNAVAILABLE (Stripe could not be reached).
+"""
+type Query {
+    "The payment of an auction. Only the winner, the seller or an admin can see it (others: NOT_FOUND)."
+    payment(auctionId: ID!): Payment!
+    "Payments where the caller pays (won auctions) or gets paid (sold auctions), newest first."
+    myPayments: [Payment!]!
+}
+
+type Mutation {
+    """
+    The winner pays for an auction. There is no card form: a test card is used.
+    simulateDecline: true uses a card that is declined, to show the failure path (status FAILED, can retry).
+    FORBIDDEN for anyone but the winner, CONFLICT if already paid.
+    """
+    payForAuction(auctionId: ID!, simulateDecline: Boolean = false): Payment!
+}

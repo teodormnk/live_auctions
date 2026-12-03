@@ -1,0 +1,41 @@
+"ISO-8601 instant, e.g. 2030-01-01T10:00:00Z"
+scalar DateTime
+
+enum NotificationType {
+    AUCTION_STARTED
+    NEW_BID
+    OUTBID
+    AUCTION_WON
+    AUCTION_SOLD
+    AUCTION_NO_WINNER
+    PAYMENT_PENDING
+    PAYMENT_COMPLETED
+    PAYMENT_FAILED
+}
+
+type Notification {
+    id: ID!
+    type: NotificationType!
+    "The auction the notification is about (null for notifications not tied to one)."
+    auctionId: ID
+    message: String!
+    read: Boolean!
+    createdAt: DateTime!
+}
+
+"""
+Every operation needs the caller: the API Gateway sets X-User-Id / X-User-Role from the JWT.
+Without them the error classification is UNAUTHORIZED.
+"""
+type Query {
+    "The caller's notifications, newest first. limit is capped at 100."
+    myNotifications(unreadOnly: Boolean = false, limit: Int = 50): [Notification!]!
+    unreadCount: Int!
+}
+
+type Mutation {
+    "NOT_FOUND if the id doesn't exist or belongs to another user."
+    markNotificationRead(id: ID!): Notification!
+    "Returns how many notifications were marked as read."
+    markAllNotificationsRead: Int!
+}

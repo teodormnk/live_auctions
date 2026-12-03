@@ -1,7 +1,9 @@
 package com.auction.listing.auction;
 
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Optional;
 
 import org.springframework.stereotype.Service;
 
@@ -68,15 +70,20 @@ public class AuctionLifecycleService {
      * This way, if bidding-service fails, the auction simply stays ACTIVE instead of being
      * ENDED without a result. No new bids can arrive meanwhile, because bidding-service
      * rejects bids once now >= endTime.
+     * The final price comes from bidding-service (the source of truth), not from our
+     * currentPrice: a bid.placed event may still be on its way and not counted there yet.
      */
     private boolean close(Auction auction) {
-        HighestBid winner = biddingClient.findHighestBid(auction.getId())
+        Optional<HighestBid> highest = biddingClient.findHighestBid(auction.getId());
+        HighestBid winner = highest
                 .filter(bid -> bid.amount().compareTo(auction.getReservePrice()) >= 0)
                 .orElse(null);
+        // Unsold: keep showing the highest bid if there was one, otherwise the start price
+        BigDecimal finalPrice = highest.map(HighestBid::amount).orElse(auction.getCurrentPrice());
 
         int updated = winner != null
-                ? repository.closeIfActive(auction.getId(), AuctionOutcome.SOLD, winner.bidderId(), winner.amount())
-                : repository.closeIfActive(auction.getId(), AuctionOutcome.NO_WINNER, null, auction.getCurrentPrice());
+                ? repository.closeIfActive(auction.getId(), AuctionOutcome.SOLD, winner.bidderId(), finalPrice)
+                : repository.closeIfActive(auction.getId(), AuctionOutcome.NO_WINNER, null, finalPrice);
         if (updated == 0) {
             return false;
         }

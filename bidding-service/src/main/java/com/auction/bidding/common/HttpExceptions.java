@@ -13,6 +13,10 @@ public final class HttpExceptions {
         return new HttpException(HttpStatus.BAD_REQUEST, message);
     }
 
+    public static ApiException unauthorized(String message) {
+        return new HttpException(HttpStatus.UNAUTHORIZED, message);
+    }
+
     public static ApiException forbidden(String message) {
         return new HttpException(HttpStatus.FORBIDDEN, message);
     }

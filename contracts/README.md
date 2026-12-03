@@ -9,8 +9,8 @@ Maven generates the Java classes from them at build time (messages, blocking/asy
 | `listing.proto` | `ListingService.GetAuction` | listing-service | 9082 (`listing-service:9082`) | bidding-service, to validate a bid |
 | `bidding.proto` | `BiddingService.GetHighestBid` | bidding-service | 9083 (`bidding-service:9083`) | listing-service, when an auction ends |
 
-`bidding.proto` is a **proposal** from listing-service: the bidding-service owner should confirm or
-change it, and listing-service will follow.
+`bidding.proto` is the confirmed contract for `BiddingService.GetHighestBid`, owned by
+bidding-service.
 
 Conventions:
 - gRPC port = HTTP port + 1000.

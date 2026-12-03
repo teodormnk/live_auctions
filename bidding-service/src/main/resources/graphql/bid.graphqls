@@ -1,0 +1,36 @@
+scalar BigDecimal
+scalar DateTime
+
+enum BidStatus {
+    HIGHEST
+    OUTBID
+}
+
+type Bid {
+    id: ID!
+    auctionId: ID!
+    bidderId: ID!
+    amount: BigDecimal!
+    placedAt: DateTime!
+    status: BidStatus!
+}
+
+type HighestBid {
+    bidderId: ID!
+    amount: BigDecimal!
+}
+
+input PlaceBidInput {
+    auctionId: ID!
+    amount: BigDecimal!
+}
+
+type Query {
+    "Returns NOT_FOUND if no bid exists for this auction."
+    highestBid(auctionId: ID!): HighestBid!
+}
+
+type Mutation {
+    "BUYER only."
+    placeBid(input: PlaceBidInput!): Bid!
+}

@@ -33,6 +33,7 @@ services:
     image: auction-listing-service:latest
     expose:
       - "8082"
+      - "9082"
     environment:
       SPRING_PROFILES_ACTIVE: docker
       DB_URL: jdbc:postgresql://postgres:5432/listing_db
@@ -40,7 +41,8 @@ services:
       DB_PASSWORD: listing
       EUREKA_URL: http://discovery-server:8761/eureka
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
-      BIDDING_CLIENT: feign
+      BIDDING_CLIENT: grpc
+      BIDDING_GRPC_ADDRESS: static://bidding-service:9083
     depends_on:
       postgres:
         condition: service_healthy
@@ -75,6 +77,7 @@ services:
       dockerfile: bidding-service/Dockerfile
     expose:
       - "8083"
+      - "9083"
     environment:
       SPRING_PROFILES_ACTIVE: docker
       DB_URL: jdbc:postgresql://bidding-db:5432/bidding_db
@@ -83,7 +86,7 @@ services:
       EUREKA_URL: http://discovery-server:8761/eureka
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       EVENTS_PUBLISHER: kafka
-      LISTING_GRAPHQL_URL: http://listing-service:8082/api/auctions/graphql
+      LISTING_GRPC_ADDRESS: static://listing-service:9082
     depends_on:
       bidding-db:
         condition: service_healthy
@@ -109,7 +112,7 @@ services:
     environment:
       EUREKA_ENABLED: "true"
       EUREKA_URL: http://discovery-server:8761/eureka
-      JWT_SECRET: ${JWT_SECRET}
+      JWT_SECRET: ${JWT_SECRET:-jwt_secret_placeholder_which_needs_to_be_long_enough}
     depends_on:
       discovery-server:
         condition: service_healthy
@@ -142,11 +145,16 @@ services:
     build:
       context: .
       dockerfile: notification-service/Dockerfile
+    # Reached only through the API Gateway (GraphQL /api/notifications/graphql, WebSocket /ws/notifications)
+    expose:
+      - "8084"
     environment:
+      SPRING_PROFILES_ACTIVE: docker
       DB_URL: jdbc:postgresql://notification-db:5432/notification_db
       DB_USERNAME: notification
       DB_PASSWORD: notification
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      LISTING_GRPC_ADDRESS: static://listing-service:9082
       EUREKA_URL: http://discovery-server:8761/eureka
     depends_on:
       notification-db:
@@ -166,8 +174,8 @@ services:
     build:
       context: .
       dockerfile: auth-service/Dockerfile
-    ports:
-      - "8081:8081"
+    expose:
+      - "8081"
     environment:
       DB_URL: jdbc:postgresql://auth-db:5432/auth_db
       DB_USERNAME: auth
@@ -226,8 +234,54 @@ services:
       timeout: 5s
       retries: 10
 
+  payment-db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: payment_db
+      POSTGRES_USER: payment
+      POSTGRES_PASSWORD: payment
+    volumes:
+      - payment-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U payment -d payment_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  payment-service:
+    build:
+      context: .
+      dockerfile: payment-service/Dockerfile
+    # Reached only through the API Gateway (GraphQL /api/payments/graphql, Stripe webhook)
+    expose:
+      - "8085"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      DB_URL: jdbc:postgresql://payment-db:5432/payment_db
+      DB_USERNAME: payment
+      DB_PASSWORD: payment
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      EUREKA_URL: http://discovery-server:8761/eureka
+      # Empty = simulated payments; a Stripe test key (sk_test_...) in .env = Stripe test mode
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+    depends_on:
+      payment-db:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "-s", "http://localhost:8085/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
 volumes:
   listing-db-data:
   bidding-db-data:
   notification-db-data:
   auth-db-data:
+  payment-db-data:

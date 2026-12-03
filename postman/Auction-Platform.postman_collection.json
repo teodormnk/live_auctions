@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "4f6c2a7e-1b7d-4a0e-9a63-6d1d8f0b9a11",
     "name": "Auction Platform",
-    "description": "Real-time auction platform. One folder per area (README §8). Run with the 'Local' environment.",
+    "description": "Real-time auction platform. One folder per area (README §8). All requests go through the API Gateway at {{baseUrl}}. Run with the 'Local' environment.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -10,10 +10,442 @@
       "name": "Listings",
       "item": [
         {
+          "name": "0. Setup: users and tokens",
+          "item": [
+            {
+              "name": "Register seller",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "// 201 = created. On a re-run the user already exists: auth-service should answer 409, but it",
+                      "// currently turns its errors into an empty 403 (reported to its owner). The login request",
+                      "// below is the real check that the user exists.",
+                      "pm.test('Registered (201) or already registered (409/403)', () => pm.expect(pm.response.code).to.be.oneOf([201, 409, 403]));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"username\": \"{{sellerUsername}}\",\n  \"email\": \"{{sellerUsername}}@example.com\",\n  \"password\": \"{{testPassword}}\",\n  \"role\": \"SELLER\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/register",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "register"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Register other seller",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "// 201 = created. On a re-run the user already exists: auth-service should answer 409, but it",
+                      "// currently turns its errors into an empty 403 (reported to its owner). The login request",
+                      "// below is the real check that the user exists.",
+                      "pm.test('Registered (201) or already registered (409/403)', () => pm.expect(pm.response.code).to.be.oneOf([201, 409, 403]));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"username\": \"{{otherSellerUsername}}\",\n  \"email\": \"{{otherSellerUsername}}@example.com\",\n  \"password\": \"{{testPassword}}\",\n  \"role\": \"SELLER\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/register",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "register"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Register buyer",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "// 201 = created. On a re-run the user already exists: auth-service should answer 409, but it",
+                      "// currently turns its errors into an empty 403 (reported to its owner). The login request",
+                      "// below is the real check that the user exists.",
+                      "pm.test('Registered (201) or already registered (409/403)', () => pm.expect(pm.response.code).to.be.oneOf([201, 409, 403]));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"username\": \"{{buyerUsername}}\",\n  \"email\": \"{{buyerUsername}}@example.com\",\n  \"password\": \"{{testPassword}}\",\n  \"role\": \"BUYER\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/register",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "register"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Register admin",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "// 201 = created. On a re-run the user already exists: auth-service should answer 409, but it",
+                      "// currently turns its errors into an empty 403 (reported to its owner). The login request",
+                      "// below is the real check that the user exists.",
+                      "pm.test('Registered (201) or already registered (409/403)', () => pm.expect(pm.response.code).to.be.oneOf([201, 409, 403]));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"username\": \"{{adminUsername}}\",\n  \"email\": \"{{adminUsername}}@example.com\",\n  \"password\": \"{{testPassword}}\",\n  \"role\": \"BUYER\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/register",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "register"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Login seller",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const token = pm.response.json().token;",
+                      "pm.test('Got a token', () => pm.expect(token).to.be.a('string').and.not.empty);",
+                      "",
+                      "// The JWT payload holds user_id and role; the Gateway turns them into X-User-Id / X-User-Role",
+                      "function claims(token) {",
+                      "    const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');",
+                      "    return JSON.parse(atob(payload + '='.repeat((4 - payload.length % 4) % 4)));",
+                      "}",
+                      "pm.environment.set('sellerToken', token);",
+                      "pm.environment.set('sellerId', String(claims(token).user_id));",
+                      "pm.test('Token is for a SELLER', () => pm.expect(claims(token).role).to.eql('SELLER'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"username\": \"{{sellerUsername}}\",\n  \"password\": \"{{testPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "login"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Login other seller",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const token = pm.response.json().token;",
+                      "pm.test('Got a token', () => pm.expect(token).to.be.a('string').and.not.empty);",
+                      "",
+                      "// The JWT payload holds user_id and role; the Gateway turns them into X-User-Id / X-User-Role",
+                      "function claims(token) {",
+                      "    const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');",
+                      "    return JSON.parse(atob(payload + '='.repeat((4 - payload.length % 4) % 4)));",
+                      "}",
+                      "pm.environment.set('otherSellerToken', token);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"username\": \"{{otherSellerUsername}}\",\n  \"password\": \"{{testPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "login"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Login buyer",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const token = pm.response.json().token;",
+                      "pm.test('Got a token', () => pm.expect(token).to.be.a('string').and.not.empty);",
+                      "",
+                      "// The JWT payload holds user_id and role; the Gateway turns them into X-User-Id / X-User-Role",
+                      "function claims(token) {",
+                      "    const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');",
+                      "    return JSON.parse(atob(payload + '='.repeat((4 - payload.length % 4) % 4)));",
+                      "}",
+                      "pm.environment.set('buyerToken', token);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"username\": \"{{buyerUsername}}\",\n  \"password\": \"{{testPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "login"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Login admin",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const token = pm.response.json().token;",
+                      "pm.test('Got a token', () => pm.expect(token).to.be.a('string').and.not.empty);",
+                      "",
+                      "// The JWT payload holds user_id and role; the Gateway turns them into X-User-Id / X-User-Role",
+                      "function claims(token) {",
+                      "    const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');",
+                      "    return JSON.parse(atob(payload + '='.repeat((4 - payload.length % 4) % 4)));",
+                      "}",
+                      "",
+                      "// Public registration cannot create ADMIN users. The token is kept only if this user was",
+                      "// promoted to ADMIN in auth_db (see the folder description); otherwise admin requests are skipped.",
+                      "if (claims(token).role === 'ADMIN') {",
+                      "    pm.environment.set('adminToken', token);",
+                      "} else {",
+                      "    pm.environment.unset('adminToken');",
+                      "    console.log('adminUsername is not an ADMIN: admin requests will be skipped');",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"username\": \"{{adminUsername}}\",\n  \"password\": \"{{testPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "login"
+                  ]
+                }
+              }
+            }
+          ],
+          "description": "Registers the test users through the Gateway (auth-service) and logs them in. Each login stores the user's JWT ({{sellerToken}}, {{otherSellerToken}}, {{buyerToken}}); the Listings requests send it as `Authorization: Bearer ...`. The Gateway checks it and passes the user on to listing-service, so every request goes only through http://localhost:8080.\n\nRunning it again is fine: an existing user gets 409 on register and simply logs in.\n\n**Admin:** auth-service does not allow registering ADMIN users. To run the admin checks, promote the admin test user once, then run this folder again:\n\n`docker compose exec auth-db psql -U auth -d auth_db -c \"update users set role = 'ADMIN' where username = 'pm_admin'\"`\n\nWithout it, the requests marked (admin) are skipped."
+        },
+        {
           "name": "1. Create, read, cancel",
           "item": [
             {
-              "name": "Create auction",
+              "name": "Create auction (seller)",
               "event": [
                 {
                   "listen": "prerequest",
@@ -41,9 +473,9 @@
                       "        'minIncrement', 'startTime', 'endTime', 'status', 'currentPrice', 'winnerId', 'outcome', 'createdAt');",
                       "});",
                       "",
-                      "pm.test('New auction is SCHEDULED and belongs to the caller', () => {",
+                      "pm.test('New auction is SCHEDULED and belongs to the logged-in seller', () => {",
                       "    pm.expect(data.status).to.eql('SCHEDULED');",
-                      "    pm.expect(data.sellerId).to.eql(String(pm.environment.get('sellerId')));",
+                      "    pm.expect(data.sellerId).to.eql(pm.environment.get('sellerId'));",
                       "});",
                       "pm.test('Prices are as sent; currentPrice starts at startPrice', () => {",
                       "    pm.expect(data.startPrice).to.eql(100);",
@@ -61,16 +493,18 @@
                 }
               ],
               "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{sellerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
                 "method": "POST",
                 "header": [
-                  {
-                    "key": "X-User-Id",
-                    "value": "{{sellerId}}"
-                  },
-                  {
-                    "key": "X-User-Role",
-                    "value": "SELLER"
-                  },
                   {
                     "key": "Content-Type",
                     "value": "application/json"
@@ -84,9 +518,9 @@
                   }
                 },
                 "url": {
-                  "raw": "{{listingUrl}}/api/auctions/graphql",
+                  "raw": "{{baseUrl}}/api/auctions/graphql",
                   "host": [
-                    "{{listingUrl}}"
+                    "{{baseUrl}}"
                   ],
                   "path": [
                     "api",
@@ -125,6 +559,16 @@
                 }
               ],
               "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{buyerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
                 "method": "POST",
                 "header": [
                   {
@@ -140,9 +584,9 @@
                   }
                 },
                 "url": {
-                  "raw": "{{listingUrl}}/api/auctions/graphql",
+                  "raw": "{{baseUrl}}/api/auctions/graphql",
                   "host": [
-                    "{{listingUrl}}"
+                    "{{baseUrl}}"
                   ],
                   "path": [
                     "api",
@@ -174,6 +618,16 @@
                 }
               ],
               "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{buyerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
                 "method": "POST",
                 "header": [
                   {
@@ -184,14 +638,14 @@
                 "body": {
                   "mode": "graphql",
                   "graphql": {
-                    "query": "query ListAuctions($status: AuctionStatus) {\n  auctions(status: $status) {\n    id\n    title\n    status\n    startTime\n    endTime\n  }\n}",
+                    "query": "query ListAuctions($status: AuctionStatus) {\n  auctions(status: $status) {\n    id\n    title\n    status\n    startTime\n    endTime\n    currentPrice\n  }\n}",
                     "variables": "{}"
                   }
                 },
                 "url": {
-                  "raw": "{{listingUrl}}/api/auctions/graphql",
+                  "raw": "{{baseUrl}}/api/auctions/graphql",
                   "host": [
-                    "{{listingUrl}}"
+                    "{{baseUrl}}"
                   ],
                   "path": [
                     "api",
@@ -223,6 +677,16 @@
                 }
               ],
               "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{buyerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
                 "method": "POST",
                 "header": [
                   {
@@ -233,14 +697,14 @@
                 "body": {
                   "mode": "graphql",
                   "graphql": {
-                    "query": "query ListAuctions($status: AuctionStatus) {\n  auctions(status: $status) {\n    id\n    title\n    status\n    startTime\n    endTime\n  }\n}",
+                    "query": "query ListAuctions($status: AuctionStatus) {\n  auctions(status: $status) {\n    id\n    title\n    status\n    startTime\n    endTime\n    currentPrice\n  }\n}",
                     "variables": "{\n  \"status\": \"SCHEDULED\"\n}"
                   }
                 },
                 "url": {
-                  "raw": "{{listingUrl}}/api/auctions/graphql",
+                  "raw": "{{baseUrl}}/api/auctions/graphql",
                   "host": [
-                    "{{listingUrl}}"
+                    "{{baseUrl}}"
                   ],
                   "path": [
                     "api",
@@ -269,16 +733,18 @@
                 }
               ],
               "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{sellerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
                 "method": "POST",
                 "header": [
-                  {
-                    "key": "X-User-Id",
-                    "value": "{{sellerId}}"
-                  },
-                  {
-                    "key": "X-User-Role",
-                    "value": "SELLER"
-                  },
                   {
                     "key": "Content-Type",
                     "value": "application/json"
@@ -292,9 +758,9 @@
                   }
                 },
                 "url": {
-                  "raw": "{{listingUrl}}/api/auctions/graphql",
+                  "raw": "{{baseUrl}}/api/auctions/graphql",
                   "host": [
-                    "{{listingUrl}}"
+                    "{{baseUrl}}"
                   ],
                   "path": [
                     "api",
@@ -324,16 +790,18 @@
                 }
               ],
               "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{sellerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
                 "method": "POST",
                 "header": [
-                  {
-                    "key": "X-User-Id",
-                    "value": "{{sellerId}}"
-                  },
-                  {
-                    "key": "X-User-Role",
-                    "value": "SELLER"
-                  },
                   {
                     "key": "Content-Type",
                     "value": "application/json"
@@ -347,9 +815,9 @@
                   }
                 },
                 "url": {
-                  "raw": "{{listingUrl}}/api/auctions/graphql",
+                  "raw": "{{baseUrl}}/api/auctions/graphql",
                   "host": [
-                    "{{listingUrl}}"
+                    "{{baseUrl}}"
                   ],
                   "path": [
                     "api",
@@ -399,16 +867,18 @@
                 }
               ],
               "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{sellerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
                 "method": "POST",
                 "header": [
-                  {
-                    "key": "X-User-Id",
-                    "value": "{{sellerId}}"
-                  },
-                  {
-                    "key": "X-User-Role",
-                    "value": "SELLER"
-                  },
                   {
                     "key": "Content-Type",
                     "value": "application/json"
@@ -422,9 +892,9 @@
                   }
                 },
                 "url": {
-                  "raw": "{{listingUrl}}/api/auctions/graphql",
+                  "raw": "{{baseUrl}}/api/auctions/graphql",
                   "host": [
-                    "{{listingUrl}}"
+                    "{{baseUrl}}"
                   ],
                   "path": [
                     "api",
@@ -468,16 +938,18 @@
                 }
               ],
               "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{sellerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
                 "method": "POST",
                 "header": [
-                  {
-                    "key": "X-User-Id",
-                    "value": "{{sellerId}}"
-                  },
-                  {
-                    "key": "X-User-Role",
-                    "value": "SELLER"
-                  },
                   {
                     "key": "Content-Type",
                     "value": "application/json"
@@ -491,9 +963,9 @@
                   }
                 },
                 "url": {
-                  "raw": "{{listingUrl}}/api/auctions/graphql",
+                  "raw": "{{baseUrl}}/api/auctions/graphql",
                   "host": [
-                    "{{listingUrl}}"
+                    "{{baseUrl}}"
                   ],
                   "path": [
                     "api",
@@ -537,16 +1009,18 @@
                 }
               ],
               "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{sellerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
                 "method": "POST",
                 "header": [
-                  {
-                    "key": "X-User-Id",
-                    "value": "{{sellerId}}"
-                  },
-                  {
-                    "key": "X-User-Role",
-                    "value": "SELLER"
-                  },
                   {
                     "key": "Content-Type",
                     "value": "application/json"
@@ -560,9 +1034,9 @@
                   }
                 },
                 "url": {
-                  "raw": "{{listingUrl}}/api/auctions/graphql",
+                  "raw": "{{baseUrl}}/api/auctions/graphql",
                   "host": [
-                    "{{listingUrl}}"
+                    "{{baseUrl}}"
                   ],
                   "path": [
                     "api",
@@ -606,16 +1080,18 @@
                 }
               ],
               "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{sellerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
                 "method": "POST",
                 "header": [
-                  {
-                    "key": "X-User-Id",
-                    "value": "{{sellerId}}"
-                  },
-                  {
-                    "key": "X-User-Role",
-                    "value": "SELLER"
-                  },
                   {
                     "key": "Content-Type",
                     "value": "application/json"
@@ -629,9 +1105,9 @@
                   }
                 },
                 "url": {
-                  "raw": "{{listingUrl}}/api/auctions/graphql",
+                  "raw": "{{baseUrl}}/api/auctions/graphql",
                   "host": [
-                    "{{listingUrl}}"
+                    "{{baseUrl}}"
                   ],
                   "path": [
                     "api",
@@ -676,16 +1152,18 @@
                 }
               ],
               "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{sellerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
                 "method": "POST",
                 "header": [
-                  {
-                    "key": "X-User-Id",
-                    "value": "{{sellerId}}"
-                  },
-                  {
-                    "key": "X-User-Role",
-                    "value": "SELLER"
-                  },
                   {
                     "key": "Content-Type",
                     "value": "application/json"
@@ -699,9 +1177,9 @@
                   }
                 },
                 "url": {
-                  "raw": "{{listingUrl}}/api/auctions/graphql",
+                  "raw": "{{baseUrl}}/api/auctions/graphql",
                   "host": [
-                    "{{listingUrl}}"
+                    "{{baseUrl}}"
                   ],
                   "path": [
                     "api",
@@ -743,16 +1221,18 @@
                 }
               ],
               "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{sellerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
                 "method": "POST",
                 "header": [
-                  {
-                    "key": "X-User-Id",
-                    "value": "{{sellerId}}"
-                  },
-                  {
-                    "key": "X-User-Role",
-                    "value": "SELLER"
-                  },
                   {
                     "key": "Content-Type",
                     "value": "application/json"
@@ -766,9 +1246,9 @@
                   }
                 },
                 "url": {
-                  "raw": "{{listingUrl}}/api/auctions/graphql",
+                  "raw": "{{baseUrl}}/api/auctions/graphql",
                   "host": [
-                    "{{listingUrl}}"
+                    "{{baseUrl}}"
                   ],
                   "path": [
                     "api",
@@ -799,16 +1279,18 @@
                 }
               ],
               "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{sellerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
                 "method": "POST",
                 "header": [
-                  {
-                    "key": "X-User-Id",
-                    "value": "{{sellerId}}"
-                  },
-                  {
-                    "key": "X-User-Role",
-                    "value": "SELLER"
-                  },
                   {
                     "key": "Content-Type",
                     "value": "application/json"
@@ -822,9 +1304,9 @@
                   }
                 },
                 "url": {
-                  "raw": "{{listingUrl}}/api/auctions/graphql",
+                  "raw": "{{baseUrl}}/api/auctions/graphql",
                   "host": [
-                    "{{listingUrl}}"
+                    "{{baseUrl}}"
                   ],
                   "path": [
                     "api",
@@ -865,16 +1347,18 @@
                 }
               ],
               "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{buyerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
                 "method": "POST",
                 "header": [
-                  {
-                    "key": "X-User-Id",
-                    "value": "{{buyerId}}"
-                  },
-                  {
-                    "key": "X-User-Role",
-                    "value": "BUYER"
-                  },
                   {
                     "key": "Content-Type",
                     "value": "application/json"
@@ -888,9 +1372,9 @@
                   }
                 },
                 "url": {
-                  "raw": "{{listingUrl}}/api/auctions/graphql",
+                  "raw": "{{baseUrl}}/api/auctions/graphql",
                   "host": [
-                    "{{listingUrl}}"
+                    "{{baseUrl}}"
                   ],
                   "path": [
                     "api",
@@ -901,7 +1385,7 @@
               }
             },
             {
-              "name": "Create without X-User-Id -> UNAUTHORIZED",
+              "name": "Create without a token -> 401 from the Gateway",
               "event": [
                 {
                   "listen": "prerequest",
@@ -919,26 +1403,17 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
-                      "const res = pm.response.json();",
-                      "pm.test('One error classified UNAUTHORIZED', () => {",
-                      "    pm.expect(res.errors, 'errors').to.have.lengthOf(1);",
-                      "    pm.expect(res.errors[0].extensions.classification).to.eql('UNAUTHORIZED');",
-                      "    pm.expect(res.errors[0].message).to.be.a('string').and.not.empty;",
-                      "});",
-                      "",
-                      "pm.test('Message names the headers', () => pm.expect(res.errors[0].message).to.include('X-User-Id'));"
+                      "pm.test('Gateway answers 401 Unauthorized', () => pm.response.to.have.status(401));"
                     ]
                   }
                 }
               ],
               "request": {
+                "auth": {
+                  "type": "noauth"
+                },
                 "method": "POST",
                 "header": [
-                  {
-                    "key": "X-User-Role",
-                    "value": "SELLER"
-                  },
                   {
                     "key": "Content-Type",
                     "value": "application/json"
@@ -952,9 +1427,9 @@
                   }
                 },
                 "url": {
-                  "raw": "{{listingUrl}}/api/auctions/graphql",
+                  "raw": "{{baseUrl}}/api/auctions/graphql",
                   "host": [
-                    "{{listingUrl}}"
+                    "{{baseUrl}}"
                   ],
                   "path": [
                     "api",
@@ -965,7 +1440,7 @@
               }
             },
             {
-              "name": "Create with unknown role -> UNAUTHORIZED",
+              "name": "Create with an invalid token -> 401 from the Gateway",
               "event": [
                 {
                   "listen": "prerequest",
@@ -974,7 +1449,8 @@
                     "exec": [
                       "const now = Date.now();",
                       "pm.variables.set('startTime', new Date(now + 3600 * 1000).toISOString());",
-                      "pm.variables.set('endTime', new Date(now + 7200 * 1000).toISOString());"
+                      "pm.variables.set('endTime', new Date(now + 7200 * 1000).toISOString());",
+                      "pm.variables.set('invalidToken', 'not-a-real-jwt');"
                     ]
                   }
                 },
@@ -983,28 +1459,24 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
-                      "const res = pm.response.json();",
-                      "pm.test('One error classified UNAUTHORIZED', () => {",
-                      "    pm.expect(res.errors, 'errors').to.have.lengthOf(1);",
-                      "    pm.expect(res.errors[0].extensions.classification).to.eql('UNAUTHORIZED');",
-                      "    pm.expect(res.errors[0].message).to.be.a('string').and.not.empty;",
-                      "});"
+                      "pm.test('Gateway answers 401 Unauthorized', () => pm.response.to.have.status(401));"
                     ]
                   }
                 }
               ],
               "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{invalidToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
                 "method": "POST",
                 "header": [
-                  {
-                    "key": "X-User-Id",
-                    "value": "{{sellerId}}"
-                  },
-                  {
-                    "key": "X-User-Role",
-                    "value": "GUEST"
-                  },
                   {
                     "key": "Content-Type",
                     "value": "application/json"
@@ -1018,9 +1490,9 @@
                   }
                 },
                 "url": {
-                  "raw": "{{listingUrl}}/api/auctions/graphql",
+                  "raw": "{{baseUrl}}/api/auctions/graphql",
                   "host": [
-                    "{{listingUrl}}"
+                    "{{baseUrl}}"
                   ],
                   "path": [
                     "api",
@@ -1052,6 +1524,16 @@
                 }
               ],
               "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{buyerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
                 "method": "POST",
                 "header": [
                   {
@@ -1067,9 +1549,9 @@
                   }
                 },
                 "url": {
-                  "raw": "{{listingUrl}}/api/auctions/graphql",
+                  "raw": "{{baseUrl}}/api/auctions/graphql",
                   "host": [
-                    "{{listingUrl}}"
+                    "{{baseUrl}}"
                   ],
                   "path": [
                     "api",
@@ -1099,6 +1581,16 @@
                 }
               ],
               "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{buyerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
                 "method": "POST",
                 "header": [
                   {
@@ -1114,9 +1606,9 @@
                   }
                 },
                 "url": {
-                  "raw": "{{listingUrl}}/api/auctions/graphql",
+                  "raw": "{{baseUrl}}/api/auctions/graphql",
                   "host": [
-                    "{{listingUrl}}"
+                    "{{baseUrl}}"
                   ],
                   "path": [
                     "api",
@@ -1147,6 +1639,16 @@
                 }
               ],
               "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{buyerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
                 "method": "POST",
                 "header": [
                   {
@@ -1157,14 +1659,14 @@
                 "body": {
                   "mode": "graphql",
                   "graphql": {
-                    "query": "query ListAuctions($status: AuctionStatus) {\n  auctions(status: $status) {\n    id\n    title\n    status\n    startTime\n    endTime\n  }\n}",
+                    "query": "query ListAuctions($status: AuctionStatus) {\n  auctions(status: $status) {\n    id\n    title\n    status\n    startTime\n    endTime\n    currentPrice\n  }\n}",
                     "variables": "{\n  \"status\": \"FOO\"\n}"
                   }
                 },
                 "url": {
-                  "raw": "{{listingUrl}}/api/auctions/graphql",
+                  "raw": "{{baseUrl}}/api/auctions/graphql",
                   "host": [
-                    "{{listingUrl}}"
+                    "{{baseUrl}}"
                   ],
                   "path": [
                     "api",
@@ -1203,16 +1705,18 @@
                 }
               ],
               "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{sellerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
                 "method": "POST",
                 "header": [
-                  {
-                    "key": "X-User-Id",
-                    "value": "{{sellerId}}"
-                  },
-                  {
-                    "key": "X-User-Role",
-                    "value": "SELLER"
-                  },
                   {
                     "key": "Content-Type",
                     "value": "application/json"
@@ -1226,9 +1730,9 @@
                   }
                 },
                 "url": {
-                  "raw": "{{listingUrl}}/api/auctions/graphql",
+                  "raw": "{{baseUrl}}/api/auctions/graphql",
                   "host": [
-                    "{{listingUrl}}"
+                    "{{baseUrl}}"
                   ],
                   "path": [
                     "api",
@@ -1258,16 +1762,18 @@
                 }
               ],
               "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{otherSellerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
                 "method": "POST",
                 "header": [
-                  {
-                    "key": "X-User-Id",
-                    "value": "{{otherSellerId}}"
-                  },
-                  {
-                    "key": "X-User-Role",
-                    "value": "SELLER"
-                  },
                   {
                     "key": "Content-Type",
                     "value": "application/json"
@@ -1281,9 +1787,9 @@
                   }
                 },
                 "url": {
-                  "raw": "{{listingUrl}}/api/auctions/graphql",
+                  "raw": "{{baseUrl}}/api/auctions/graphql",
                   "host": [
-                    "{{listingUrl}}"
+                    "{{baseUrl}}"
                   ],
                   "path": [
                     "api",
@@ -1313,16 +1819,18 @@
                 }
               ],
               "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{buyerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
                 "method": "POST",
                 "header": [
-                  {
-                    "key": "X-User-Id",
-                    "value": "{{buyerId}}"
-                  },
-                  {
-                    "key": "X-User-Role",
-                    "value": "BUYER"
-                  },
                   {
                     "key": "Content-Type",
                     "value": "application/json"
@@ -1336,9 +1844,9 @@
                   }
                 },
                 "url": {
-                  "raw": "{{listingUrl}}/api/auctions/graphql",
+                  "raw": "{{baseUrl}}/api/auctions/graphql",
                   "host": [
-                    "{{listingUrl}}"
+                    "{{baseUrl}}"
                   ],
                   "path": [
                     "api",
@@ -1368,16 +1876,18 @@
                 }
               ],
               "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{sellerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
                 "method": "POST",
                 "header": [
-                  {
-                    "key": "X-User-Id",
-                    "value": "{{adminId}}"
-                  },
-                  {
-                    "key": "X-User-Role",
-                    "value": "ADMIN"
-                  },
                   {
                     "key": "Content-Type",
                     "value": "application/json"
@@ -1391,9 +1901,9 @@
                   }
                 },
                 "url": {
-                  "raw": "{{listingUrl}}/api/auctions/graphql",
+                  "raw": "{{baseUrl}}/api/auctions/graphql",
                   "host": [
-                    "{{listingUrl}}"
+                    "{{baseUrl}}"
                   ],
                   "path": [
                     "api",
@@ -1404,7 +1914,7 @@
               }
             },
             {
-              "name": "Cancel by ADMIN (not the seller) -> CANCELLED",
+              "name": "Cleanup: seller cancels it",
               "event": [
                 {
                   "listen": "test",
@@ -1415,23 +1925,24 @@
                       "const res = pm.response.json();",
                       "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
                       "const data = res.data.cancelAuction;",
-                      "",
                       "pm.test('Auction is CANCELLED', () => pm.expect(data.status).to.eql('CANCELLED'));"
                     ]
                   }
                 }
               ],
               "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{sellerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
                 "method": "POST",
                 "header": [
-                  {
-                    "key": "X-User-Id",
-                    "value": "{{adminId}}"
-                  },
-                  {
-                    "key": "X-User-Role",
-                    "value": "ADMIN"
-                  },
                   {
                     "key": "Content-Type",
                     "value": "application/json"
@@ -1445,9 +1956,147 @@
                   }
                 },
                 "url": {
-                  "raw": "{{listingUrl}}/api/auctions/graphql",
+                  "raw": "{{baseUrl}}/api/auctions/graphql",
                   "host": [
-                    "{{listingUrl}}"
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auctions",
+                    "graphql"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "(admin) Setup: create auction for the admin check",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (!pm.environment.get('adminToken')) {",
+                      "    console.log('Skipped: no adminToken (see the Setup folder description)');",
+                      "    pm.execution.skipRequest();",
+                      "}",
+                      "",
+                      "const now = Date.now();",
+                      "pm.variables.set('startTime', new Date(now + 3600 * 1000).toISOString());",
+                      "pm.variables.set('endTime', new Date(now + 7200 * 1000).toISOString());"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const res = pm.response.json();",
+                      "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
+                      "const data = res.data.createAuction;",
+                      "pm.environment.set('adminAuctionId', data.id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{sellerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "mutation CreateAuction($input: CreateAuctionInput!) {\n  createAuction(input: $input) {\n    id sellerId title description startPrice reservePrice minIncrement startTime endTime status currentPrice winnerId outcome createdAt\n  }\n}",
+                    "variables": "{\n  \"input\": {\n    \"title\": \"Vintage watch\",\n    \"description\": \"Mechanical, 1970s, works fine\",\n    \"startPrice\": 100,\n    \"reservePrice\": 150,\n    \"minIncrement\": 5,\n    \"startTime\": \"{{startTime}}\",\n    \"endTime\": \"{{endTime}}\"\n  }\n}"
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/auctions/graphql",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auctions",
+                    "graphql"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "(admin) Cancel by ADMIN (not the seller) -> CANCELLED",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (!pm.environment.get('adminToken')) {",
+                      "    console.log('Skipped: no adminToken (see the Setup folder description)');",
+                      "    pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const res = pm.response.json();",
+                      "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
+                      "const data = res.data.cancelAuction;",
+                      "pm.test('Auction is CANCELLED', () => pm.expect(data.status).to.eql('CANCELLED'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "mutation CancelAuction($id: ID!) {\n  cancelAuction(id: $id) {\n    id\n    status\n  }\n}",
+                    "variables": "{\n  \"id\": \"{{adminAuctionId}}\"\n}"
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/auctions/graphql",
+                  "host": [
+                    "{{baseUrl}}"
                   ],
                   "path": [
                     "api",
@@ -1458,7 +2107,7 @@
               }
             }
           ],
-          "description": "Bad input, wrong caller and unknown ids. Errors come back with HTTP 200 and an `errors` list:\n- `extensions.classification` is BAD_REQUEST, UNAUTHORIZED, FORBIDDEN, NOT_FOUND or CONFLICT (`ValidationError` when the request doesn't even match the schema)\n- `extensions.fieldErrors` lists invalid fields as {field: message}"
+          "description": "Bad input, wrong caller and unknown ids.\n- Errors from listing-service come back with HTTP 200 and an `errors` list: `extensions.classification` is BAD_REQUEST, FORBIDDEN, NOT_FOUND or CONFLICT (`ValidationError` when the request doesn't match the schema), and `extensions.fieldErrors` lists invalid fields.\n- A missing or invalid token never reaches listing-service: the Gateway answers 401 itself."
         },
         {
           "name": "3. Short auction (SCHEDULED -> ACTIVE -> ENDED)",
@@ -1496,16 +2145,18 @@
                 }
               ],
               "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{sellerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
                 "method": "POST",
                 "header": [
-                  {
-                    "key": "X-User-Id",
-                    "value": "{{sellerId}}"
-                  },
-                  {
-                    "key": "X-User-Role",
-                    "value": "SELLER"
-                  },
                   {
                     "key": "Content-Type",
                     "value": "application/json"
@@ -1519,9 +2170,9 @@
                   }
                 },
                 "url": {
-                  "raw": "{{listingUrl}}/api/auctions/graphql",
+                  "raw": "{{baseUrl}}/api/auctions/graphql",
                   "host": [
-                    "{{listingUrl}}"
+                    "{{baseUrl}}"
                   ],
                   "path": [
                     "api",
@@ -1543,13 +2194,22 @@
                       "const res = pm.response.json();",
                       "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
                       "const data = res.data.auction;",
-                      "",
                       "pm.test('Still SCHEDULED', () => pm.expect(data.status).to.eql('SCHEDULED'));"
                     ]
                   }
                 }
               ],
               "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{buyerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
                 "method": "POST",
                 "header": [
                   {
@@ -1565,9 +2225,9 @@
                   }
                 },
                 "url": {
-                  "raw": "{{listingUrl}}/api/auctions/graphql",
+                  "raw": "{{baseUrl}}/api/auctions/graphql",
                   "host": [
-                    "{{listingUrl}}"
+                    "{{baseUrl}}"
                   ],
                   "path": [
                     "api",
@@ -1601,13 +2261,22 @@
                       "const res = pm.response.json();",
                       "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
                       "const data = res.data.auction;",
-                      "",
                       "pm.test('Scheduler activated it', () => pm.expect(data.status).to.eql('ACTIVE'));"
                     ]
                   }
                 }
               ],
               "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{buyerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
                 "method": "POST",
                 "header": [
                   {
@@ -1623,9 +2292,9 @@
                   }
                 },
                 "url": {
-                  "raw": "{{listingUrl}}/api/auctions/graphql",
+                  "raw": "{{baseUrl}}/api/auctions/graphql",
                   "host": [
-                    "{{listingUrl}}"
+                    "{{baseUrl}}"
                   ],
                   "path": [
                     "api",
@@ -1657,6 +2326,16 @@
                 }
               ],
               "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{buyerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
                 "method": "POST",
                 "header": [
                   {
@@ -1667,14 +2346,14 @@
                 "body": {
                   "mode": "graphql",
                   "graphql": {
-                    "query": "query ListAuctions($status: AuctionStatus) {\n  auctions(status: $status) {\n    id\n    title\n    status\n    startTime\n    endTime\n  }\n}",
+                    "query": "query ListAuctions($status: AuctionStatus) {\n  auctions(status: $status) {\n    id\n    title\n    status\n    startTime\n    endTime\n    currentPrice\n  }\n}",
                     "variables": "{\n  \"status\": \"ACTIVE\"\n}"
                   }
                 },
                 "url": {
-                  "raw": "{{listingUrl}}/api/auctions/graphql",
+                  "raw": "{{baseUrl}}/api/auctions/graphql",
                   "host": [
-                    "{{listingUrl}}"
+                    "{{baseUrl}}"
                   ],
                   "path": [
                     "api",
@@ -1704,16 +2383,18 @@
                 }
               ],
               "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{sellerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
                 "method": "POST",
                 "header": [
-                  {
-                    "key": "X-User-Id",
-                    "value": "{{sellerId}}"
-                  },
-                  {
-                    "key": "X-User-Role",
-                    "value": "SELLER"
-                  },
                   {
                     "key": "Content-Type",
                     "value": "application/json"
@@ -1727,9 +2408,9 @@
                   }
                 },
                 "url": {
-                  "raw": "{{listingUrl}}/api/auctions/graphql",
+                  "raw": "{{baseUrl}}/api/auctions/graphql",
                   "host": [
-                    "{{listingUrl}}"
+                    "{{baseUrl}}"
                   ],
                   "path": [
                     "api",
@@ -1765,20 +2446,26 @@
                       "const data = res.data.auction;",
                       "",
                       "pm.test('Scheduler closed it', () => pm.expect(data.status).to.eql('ENDED'));",
-                      "pm.test('Outcome is set', () => pm.expect(data.outcome).to.be.oneOf(['SOLD', 'NO_WINNER']));",
-                      "pm.test('winnerId is set only when SOLD', () => {",
-                      "    if (data.outcome === 'SOLD') {",
-                      "        pm.expect(data.winnerId).to.not.be.null;",
-                      "        pm.expect(data.currentPrice).to.be.at.least(data.reservePrice);",
-                      "    } else {",
-                      "        pm.expect(data.winnerId).to.be.null;",
-                      "    }",
+                      "pm.test('Nobody bid: NO_WINNER, no winner, price unchanged', () => {",
+                      "    pm.expect(data.outcome).to.eql('NO_WINNER');",
+                      "    pm.expect(data.winnerId).to.be.null;",
+                      "    pm.expect(data.currentPrice).to.eql(data.startPrice);",
                       "});"
                     ]
                   }
                 }
               ],
               "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{buyerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
                 "method": "POST",
                 "header": [
                   {
@@ -1794,9 +2481,9 @@
                   }
                 },
                 "url": {
-                  "raw": "{{listingUrl}}/api/auctions/graphql",
+                  "raw": "{{baseUrl}}/api/auctions/graphql",
                   "host": [
-                    "{{listingUrl}}"
+                    "{{baseUrl}}"
                   ],
                   "path": [
                     "api",
@@ -1804,7 +2491,7 @@
                     "graphql"
                   ]
                 },
-                "description": "Waits until endTime + 2 s before sending. Until bidding-service answers over gRPC nobody can win, so the outcome is NO_WINNER."
+                "description": "Waits until endTime + 2 s before sending. Nobody bid, so the outcome is NO_WINNER."
               }
             },
             {
@@ -1828,6 +2515,16 @@
                 }
               ],
               "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{buyerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
                 "method": "POST",
                 "header": [
                   {
@@ -1838,14 +2535,14 @@
                 "body": {
                   "mode": "graphql",
                   "graphql": {
-                    "query": "query ListAuctions($status: AuctionStatus) {\n  auctions(status: $status) {\n    id\n    title\n    status\n    startTime\n    endTime\n  }\n}",
+                    "query": "query ListAuctions($status: AuctionStatus) {\n  auctions(status: $status) {\n    id\n    title\n    status\n    startTime\n    endTime\n    currentPrice\n  }\n}",
                     "variables": "{\n  \"status\": \"ENDED\"\n}"
                   }
                 },
                 "url": {
-                  "raw": "{{listingUrl}}/api/auctions/graphql",
+                  "raw": "{{baseUrl}}/api/auctions/graphql",
                   "host": [
-                    "{{listingUrl}}"
+                    "{{baseUrl}}"
                   ],
                   "path": [
                     "api",
@@ -1875,16 +2572,18 @@
                 }
               ],
               "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{sellerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
                 "method": "POST",
                 "header": [
-                  {
-                    "key": "X-User-Id",
-                    "value": "{{adminId}}"
-                  },
-                  {
-                    "key": "X-User-Role",
-                    "value": "ADMIN"
-                  },
                   {
                     "key": "Content-Type",
                     "value": "application/json"
@@ -1898,9 +2597,9 @@
                   }
                 },
                 "url": {
-                  "raw": "{{listingUrl}}/api/auctions/graphql",
+                  "raw": "{{baseUrl}}/api/auctions/graphql",
                   "host": [
-                    "{{listingUrl}}"
+                    "{{baseUrl}}"
                   ],
                   "path": [
                     "api",
@@ -1914,17 +2613,7 @@
           "description": "Takes about 35 seconds: the waiting requests pause until the scheduler should have acted."
         }
       ],
-      "description": "listing-service GraphQL API (there is no REST API). Every request is a POST to {{listingUrl}}/api/auctions/graphql; the schema is listing-service/src/main/resources/graphql/auction.graphqls. With the `local` profile you can also try queries in the browser at http://localhost:8082/api/auctions/graphiql.\n\n{{listingUrl}} points straight at listing-service (http://localhost:8082) and the caller is sent as the X-User-Id / X-User-Role headers. To go through the API Gateway instead, set listingUrl to {{baseUrl}} and put a JWT from auth-service in {{token}}: the Gateway then sets those headers itself from the token and ignores the ones sent here.",
-      "auth": {
-        "type": "bearer",
-        "bearer": [
-          {
-            "key": "token",
-            "value": "{{token}}",
-            "type": "string"
-          }
-        ]
-      }
+      "description": "listing-service through the API Gateway only: every request goes to {{baseUrl}} (http://localhost:8080) and nothing else. Run the folders in order (Collection Runner, or one by one): `0. Setup` creates the test users and stores their JWTs, which the other requests use.\n\nlisting-service has no REST API: everything is GraphQL, a POST to {{baseUrl}}/api/auctions/graphql (queries and mutations; schema in listing-service/src/main/resources/graphql/auction.graphqls). The only REST calls are the auth-service register/login requests in `0. Setup`."
     }
   ]
 }
