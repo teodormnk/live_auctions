@@ -40,7 +40,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 @SpringBootTest(properties = {"listing.scheduler.enabled=false", "listing.events.publisher=kafka",
         "eureka.client.enabled=false", "spring.grpc.server.port=0"})
 @Import(TestcontainersConfiguration.class)
-class KafkaEventsIntegrationTest {
+class KafkaEventsIT {
 
     @Container
     @ServiceConnection

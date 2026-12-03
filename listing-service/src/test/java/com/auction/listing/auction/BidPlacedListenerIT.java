@@ -15,9 +15,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 /**
  * The rules of BidPlacedListener against the real database, calling it directly with the JSON
- * that bidding-service sends. KafkaEventsIntegrationTest checks that Kafka delivers it there.
+ * that bidding-service sends. KafkaEventsIT checks that Kafka delivers it there.
  */
-class BidPlacedListenerTest extends AbstractIntegrationTest {
+class BidPlacedListenerIT extends AbstractIntegrationTest {
 
     @Autowired
     ObjectMapper objectMapper;

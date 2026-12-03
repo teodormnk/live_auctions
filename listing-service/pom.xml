@@ -147,6 +147,82 @@
                     </excludes>
                 </configuration>
             </plugin>
+            <!--
+                Two kinds of tests:
+                  *Test  unit tests (JUnit + Mockito, no database, no Docker), run by `mvn test`
+                  *IT    integration tests (Testcontainers: real PostgreSQL / Kafka, needs Docker),
+                         run by `mvn verify` (Failsafe; its executions come from the Spring Boot parent)
+            -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <!-- JaCoCo agent for the unit tests only (see jacoco-maven-plugin below) -->
+                    <argLine>@{jacocoArgLine}</argLine>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-failsafe-plugin</artifactId>
+            </plugin>
+            <!--
+                Coverage of the unit tests. `mvn test` writes target/site/jacoco/index.html and
+                fails if the service layer has less than 60% line coverage.
+            -->
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <version>0.8.14</version>
+                <executions>
+                    <execution>
+                        <id>prepare-agent</id>
+                        <goals>
+                            <goal>prepare-agent</goal>
+                        </goals>
+                        <configuration>
+                            <!-- Not the default "argLine", which Failsafe would also pick up:
+                                 the integration tests must not count towards unit-test coverage -->
+                            <propertyName>jacocoArgLine</propertyName>
+                            <!-- Fresh data on every run, so results never mix with an earlier run -->
+                            <append>false</append>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>report</id>
+                        <phase>test</phase>
+                        <goals>
+                            <goal>report</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>check-service-layer</id>
+                        <phase>test</phase>
+                        <goals>
+                            <goal>check</goal>
+                        </goals>
+                        <configuration>
+                            <!-- The service layer: business rules and the auction lifecycle -->
+                            <includes>
+                                <include>com/auction/listing/auction/AuctionService.class</include>
+                                <include>com/auction/listing/auction/AuctionLifecycleService.class</include>
+                                <include>com/auction/listing/auction/AuctionValidator.class</include>
+                            </includes>
+                            <rules>
+                                <rule>
+                                    <element>BUNDLE</element>
+                                    <limits>
+                                        <limit>
+                                            <counter>LINE</counter>
+                                            <value>COVEREDRATIO</value>
+                                            <minimum>0.60</minimum>
+                                        </limit>
+                                    </limits>
+                                </rule>
+                            </rules>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
         </plugins>
     </build>
 </project>

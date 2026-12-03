@@ -17,7 +17,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 /** The GraphQL contract that clients (Postman) rely on: fields, error classifications, headers. */
-class AuctionGraphQlApiTest extends AbstractIntegrationTest {
+class AuctionGraphQlApiIT extends AbstractIntegrationTest {
 
     private static final String CREATE = """
             mutation($input: CreateAuctionInput!) {

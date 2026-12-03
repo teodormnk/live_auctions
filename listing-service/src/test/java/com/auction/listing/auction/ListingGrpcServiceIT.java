@@ -19,7 +19,7 @@ import io.grpc.Status;
 import io.grpc.StatusRuntimeException;
 
 /** GetAuction as bidding-service will call it: real gRPC server and client (in memory), real database. */
-class ListingGrpcServiceTest extends AbstractIntegrationTest {
+class ListingGrpcServiceIT extends AbstractIntegrationTest {
 
     @Autowired
     GrpcChannelFactory channels;

@@ -17,6 +17,17 @@ In IntelliJ, run it from the terminal or from the Maven tool window (`contracts`
 To build or test from the repo root, use `-am`, which builds `contracts` first:
 `mvn -pl listing-service -am test`.
 
+## Tests
+
+| Command (from the repo root) | Runs | Needs |
+|---|---|---|
+| `mvn -pl listing-service -am test` | **Unit tests** (`*Test`: JUnit + Mockito, repositories mocked), about 10 s, then the coverage report and check | Nothing (no database, no Docker) |
+| `mvn -pl listing-service -am verify` | The unit tests, then the **integration tests** (`*IT`: real PostgreSQL and Kafka via Testcontainers, GraphQL, gRPC, concurrency) | Docker |
+
+**Coverage** (JaCoCo, unit tests only): `mvn test` writes `listing-service/target/site/jacoco/index.html`
+and **fails the build if the service layer** (`AuctionService`, `AuctionLifecycleService`,
+`AuctionValidator`) **has less than 60% line coverage**. The integration tests don't count towards it.
+
 | Env var | Default (`local`) | Meaning |
 |---|---|---|
 | `DB_URL` / `DB_USERNAME` / `DB_PASSWORD` | `jdbc:postgresql://localhost:5433/listing_db`, `listing` / `listing` | Database |
@@ -48,7 +59,8 @@ type Mutation { createAuction(input: CreateAuctionInput!): Auction!    cancelAuc
   invalid fields as `{field: message}`. A request that doesn't match the schema at all (wrong type,
   missing required field, unknown enum value) gets graphql-java's `ValidationError` instead.
 - **Trying it:** with the `local` profile there is an in-browser editor at
-  http://localhost:8082/api/auctions/graphiql. The Postman collection has the `Listings` folder.
+  http://localhost:8082/api/auctions/graphiql. The Postman collection's `Listings` folder runs everything
+  through the Gateway (`http://localhost:8080`) with real JWTs; its `0. Setup` folder creates the test users.
 
 ```bash
 curl -s localhost:8082/api/auctions/graphql -H 'Content-Type: application/json' \
