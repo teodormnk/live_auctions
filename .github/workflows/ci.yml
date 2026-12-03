@@ -29,9 +29,6 @@ jobs:
         run: mvn -B clean verify
 
       - name: Build Docker images
-        run: docker compose build
-
-      - name: Build Docker images
         env:
         ADMIN_USERNAME: ${{ secrets.ADMIN_USERNAME }}
         ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
