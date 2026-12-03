@@ -175,6 +175,9 @@ services:
       EUREKA_ENABLED: "true"
       EUREKA_URL: http://discovery-server:8761/eureka
       JWT_SECRET: ${JWT_SECRET}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:?Set ADMIN_USERNAME in .env}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?Set ADMIN_EMAIL in .env}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}
     depends_on:
       auth-db:
         condition: service_healthy

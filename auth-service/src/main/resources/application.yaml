@@ -1,6 +1,11 @@
 server:
   port: 8081
 
+admin:
+  username: ${ADMIN_USERNAME}
+  email: ${ADMIN_EMAIL}
+  password: ${ADMIN_PASSWORD}
+
 spring:
   application:
     name: auth-service

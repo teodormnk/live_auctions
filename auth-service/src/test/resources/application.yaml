@@ -14,5 +14,10 @@ spring:
     client:
       enabled: false
 
-  jwt:
-    secret: ci-test-secret-minimum-length-32-characters-long
+jwt:
+  secret: ci-test-secret-minimum-length-32-characters-long
+
+admin:
+  username: test-admin
+  email: test-admin@example.com
+  password: test-admin-password
