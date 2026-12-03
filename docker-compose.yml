@@ -109,7 +109,7 @@ services:
     environment:
       EUREKA_ENABLED: "true"
       EUREKA_URL: http://discovery-server:8761/eureka
-      JWT_SECRET: ${JWT_SECRET}
+      JWT_SECRET: ${JWT_SECRET:-jwt_secret_placeholder_which_needs_to_be_long_enough}
     depends_on:
       discovery-server:
         condition: service_healthy
@@ -166,15 +166,15 @@ services:
     build:
       context: .
       dockerfile: auth-service/Dockerfile
-    ports:
-      - "8081:8081"
+    expose:
+      - "8081"
     environment:
       DB_URL: jdbc:postgresql://auth-db:5432/auth_db
       DB_USERNAME: auth
       DB_PASSWORD: auth
       EUREKA_ENABLED: "true"
       EUREKA_URL: http://discovery-server:8761/eureka
-      JWT_SECRET: ${JWT_SECRET}
+      JWT_SECRET: ${JWT_SECRET:-jwt_secret_placeholder_which_needs_to_be_long_enough}
     depends_on:
       auth-db:
         condition: service_healthy
