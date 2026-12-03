@@ -38,6 +38,6 @@ message AuctionInfo {
   string min_increment = 6;
   google.protobuf.Timestamp start_time = 7;
   google.protobuf.Timestamp end_time = 8;
-  // startPrice until the auction is SOLD, then the final price
+  // highest bid so far (start_price before the first bid); once ENDED, the final/highest price
   string current_price = 9;
 }

@@ -75,6 +75,17 @@ listing-service publishes to two topics, which it creates on startup if they don
   service gets every event. Unlike RabbitMQ, messages sent before a consumer starts are not lost:
   Kafka keeps them, and a new group can read from the beginning (`auto-offset-reset: earliest`).
 
+listing-service also **reads `bid.placed`**, published by bidding-service, with consumer group
+`listing-service`. Each bid raises the auction's `currentPrice` while it is `ACTIVE`, so the GraphQL
+API shows the price move during the auction.
+- The update only goes **up**. A duplicate bid, an older bid delivered late, or a bid arriving after
+  the auction closed changes nothing.
+- A message that can't be read is logged and skipped, so it doesn't block the ones behind it.
+- When the auction ends, the final price comes from bidding-service's `GetHighestBid`, not from
+  `currentPrice`, in case the last `bid.placed` hasn't arrived yet.
+
+Both directions are on only with `EVENTS_PUBLISHER=kafka`, which is the default in the `docker` profile.
+
 Consumer example (Spring Kafka):
 
 ```yaml
@@ -125,7 +136,7 @@ Server reflection is on, so Postman's gRPC client and `grpcurl` can list the met
 
 | Env var | Default | Meaning |
 |---|---|---|
-| `BIDDING_CLIENT` | `stub` | `stub` = nobody ever bid (every auction ends `NO_WINNER`); `grpc` = ask bidding-service |
+| `BIDDING_CLIENT` | `stub` | `stub` = nobody ever bid (every auction ends `NO_WINNER`); `grpc` = ask bidding-service; `feign` = temporary REST call to `GET /api/bids/{id}/highest` (what `docker-compose.yml` uses until bidding-service serves gRPC) |
 | `BIDDING_GRPC_ADDRESS` | `static://localhost:9083` (`static://bidding-service:9083` in `docker`) | Where bidding-service's gRPC server is |
 
 Switch `BIDDING_CLIENT` to `grpc` once bidding-service serves `GetHighestBid`. If the call fails
