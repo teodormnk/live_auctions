@@ -13,6 +13,18 @@ spring:
   jackson:
     serialization:
       write-dates-as-timestamps: false
+  graphql:
+    http:
+      path: /api/bids/graphql
+  grpc:
+    server:
+      port: 9083
+      servlet:
+        enabled: false
+    client:
+      channels:
+        listing:
+          address: ${LISTING_GRPC_ADDRESS:static://localhost:9082}
 
 bidding:
   events:

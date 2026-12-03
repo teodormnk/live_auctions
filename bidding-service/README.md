@@ -1,6 +1,6 @@
 # bidding-service
 
-Bid placement and the highest-valid-bid endpoint, port **8083**.
+Bid placement and highest-bid lookup, HTTP port **8083**, gRPC port **9083**.
 
 ## Run locally
 
@@ -17,6 +17,31 @@ cd bidding-service && EVENTS_PUBLISHER=rabbit mvn spring-boot:run
 ```
 
 Defaults use `X-User-Id` and `X-User-Role` headers until auth-service is integrated.
+
+## GraphQL API
+
+The client API is also available at `POST /api/bids/graphql` (through the Gateway:
+`http://localhost:8080/api/bids/graphql`). In the `local` profile, GraphiQL is available at
+`http://localhost:8083/api/bids/graphiql`.
+
+```graphql
+type Query {
+    highestBid(auctionId: ID!): HighestBid!
+}
+
+type Mutation {
+    placeBid(input: PlaceBidInput!): Bid!
+}
+```
+
+`placeBid` requires a BUYER identity from the Gateway. The existing REST endpoints remain
+available for compatibility.
+
+## gRPC
+
+`BiddingService.GetHighestBid` is served on port **9083** for listing-service. The service calls
+`ListingService.GetAuction` on port **9082** to validate bids. Configure the listing address with
+`LISTING_GRPC_ADDRESS` (defaults to `static://localhost:9082`).
 
 | Method | Path | Notes |
 |---|---|---|

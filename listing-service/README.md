@@ -17,6 +17,17 @@ In IntelliJ, run it from the terminal or from the Maven tool window (`contracts`
 To build or test from the repo root, use `-am`, which builds `contracts` first:
 `mvn -pl listing-service -am test`.
 
+## Tests
+
+| Command (from the repo root) | Runs | Needs |
+|---|---|---|
+| `mvn -pl listing-service -am test` | **Unit tests** (`*Test`: JUnit + Mockito, repositories mocked), about 10 s, then the coverage report and check | Nothing (no database, no Docker) |
+| `mvn -pl listing-service -am verify` | The unit tests, then the **integration tests** (`*IT`: real PostgreSQL and Kafka via Testcontainers, GraphQL, gRPC, concurrency) | Docker |
+
+**Coverage** (JaCoCo, unit tests only): `mvn test` writes `listing-service/target/site/jacoco/index.html`
+and **fails the build if the service layer** (`AuctionService`, `AuctionLifecycleService`,
+`AuctionValidator`) **has less than 60% line coverage**. The integration tests don't count towards it.
+
 | Env var | Default (`local`) | Meaning |
 |---|---|---|
 | `DB_URL` / `DB_USERNAME` / `DB_PASSWORD` | `jdbc:postgresql://localhost:5433/listing_db`, `listing` / `listing` | Database |
@@ -48,7 +59,8 @@ type Mutation { createAuction(input: CreateAuctionInput!): Auction!    cancelAuc
   invalid fields as `{field: message}`. A request that doesn't match the schema at all (wrong type,
   missing required field, unknown enum value) gets graphql-java's `ValidationError` instead.
 - **Trying it:** with the `local` profile there is an in-browser editor at
-  http://localhost:8082/api/auctions/graphiql. The Postman collection has the `Listings` folder.
+  http://localhost:8082/api/auctions/graphiql. The Postman collection's `Listings` folder runs everything
+  through the Gateway (`http://localhost:8080`) with real JWTs; its `0. Setup` folder creates the test users.
 
 ```bash
 curl -s localhost:8082/api/auctions/graphql -H 'Content-Type: application/json' \
@@ -74,6 +86,17 @@ listing-service publishes to two topics, which it creates on startup if they don
 - Each consumer service reads with its **own consumer group** (e.g. `notification-service`), so every
   service gets every event. Unlike RabbitMQ, messages sent before a consumer starts are not lost:
   Kafka keeps them, and a new group can read from the beginning (`auto-offset-reset: earliest`).
+
+listing-service also **reads `bid.placed`**, published by bidding-service, with consumer group
+`listing-service`. Each bid raises the auction's `currentPrice` while it is `ACTIVE`, so the GraphQL
+API shows the price move during the auction.
+- The update only goes **up**. A duplicate bid, an older bid delivered late, or a bid arriving after
+  the auction closed changes nothing.
+- A message that can't be read is logged and skipped, so it doesn't block the ones behind it.
+- When the auction ends, the final price comes from bidding-service's `GetHighestBid`, not from
+  `currentPrice`, in case the last `bid.placed` hasn't arrived yet.
+
+Both directions are on only with `EVENTS_PUBLISHER=kafka`, which is the default in the `docker` profile.
 
 Consumer example (Spring Kafka):
 
@@ -125,9 +148,9 @@ Server reflection is on, so Postman's gRPC client and `grpcurl` can list the met
 
 | Env var | Default | Meaning |
 |---|---|---|
-| `BIDDING_CLIENT` | `stub` | `stub` = nobody ever bid (every auction ends `NO_WINNER`); `grpc` = ask bidding-service |
+| `BIDDING_CLIENT` | `stub` | `stub` = nobody ever bid (every auction ends `NO_WINNER`); `grpc` = ask bidding-service; `feign` = legacy REST call to `GET /api/bids/{id}/highest` |
 | `BIDDING_GRPC_ADDRESS` | `static://localhost:9083` (`static://bidding-service:9083` in `docker`) | Where bidding-service's gRPC server is |
 
-Switch `BIDDING_CLIENT` to `grpc` once bidding-service serves `GetHighestBid`. If the call fails
-(bidding-service down, or no answer within 3 s), the auction stays `ACTIVE` and is retried every
-second, so it closes as soon as bidding-service is back.
+Docker Compose uses `BIDDING_CLIENT=grpc`. If the call fails (bidding-service down, or no answer
+within 3 s), the auction stays `ACTIVE` and is retried every second, so it closes as soon as
+bidding-service is back.

@@ -1,0 +1,21 @@
+# Running from the IDE / mvn spring-boot:run against payment-service/docker-compose.local.yml
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5436/payment_db}
+    username: ${DB_USERNAME:payment}
+    password: ${DB_PASSWORD:payment}
+  # In-browser GraphQL editor: http://localhost:8085/api/payments/graphiql
+  # (add the headers X-User-Id / X-User-Role yourself, there is no gateway in front)
+  graphql:
+    graphiql:
+      enabled: true
+      path: /api/payments/graphiql
+  # The project's Kafka (docker compose up -d kafka) is reachable from the host on 9094
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9094}
+
+eureka:
+  client:
+    enabled: ${EUREKA_ENABLED:false}
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}

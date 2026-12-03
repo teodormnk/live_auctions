@@ -22,14 +22,18 @@ spring:
             uri: lb://auth-service
             predicates:
               - Path=/api/auth/**
-          - id: listing-service
-            uri: lb://listing-service
-            predicates:
-              - Path=/api/auctions/**
           - id: notification-service
             uri: lb://notification-service
             predicates:
               - Path=/api/notifications/**
+          - id: notification-websocket
+            uri: lb:ws://notification-service
+            predicates:
+              - Path=/ws/notifications/**
+          - id: payment-service
+            uri: lb://payment-service
+            predicates:
+              - Path=/api/payments/**
 
 jwt:
   secret: ${JWT_SECRET}
