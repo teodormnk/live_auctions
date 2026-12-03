@@ -1,5 +1,5 @@
 // Served by bidding-service on gRPC port 9083 (in Docker: bidding-service:9083).
-// Owner: bidding-service. PROPOSAL from listing-service, to be confirmed by the bidding-service owner.
+// Owner: bidding-service. Contract confirmed by the bidding-service owner.
 syntax = "proto3";
 
 package auction.bidding.v1;

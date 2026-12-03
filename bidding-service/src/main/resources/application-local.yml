@@ -3,6 +3,10 @@ spring:
     url: ${DB_URL:jdbc:postgresql://localhost:5434/bidding_db}
     username: ${DB_USERNAME:bidding}
     password: ${DB_PASSWORD:bidding}
+  graphql:
+    graphiql:
+      enabled: true
+      path: /api/bids/graphiql
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9094}
     producer:
@@ -17,10 +21,6 @@ spring:
 bidding:
   events:
     publisher: ${EVENTS_PUBLISHER:log}
-
-listing:
-  graphql:
-    url: ${LISTING_GRAPHQL_URL:http://localhost:8082/api/auctions/graphql}
 
 eureka:
   client:
