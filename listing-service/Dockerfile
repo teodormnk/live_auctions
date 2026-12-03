@@ -25,9 +25,14 @@ FROM eclipse-temurin:21-jre-jammy
 
 RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*
 
+# Run as an unprivileged user, not root (both ports are above 1024, so no root is needed)
+RUN groupadd --system app && useradd --system --gid app --no-create-home app
+
 WORKDIR /app
 
-COPY --from=build /workspace/listing-service/target/listing-service-*.jar app.jar
+COPY --from=build --chown=app:app /workspace/listing-service/target/listing-service-*.jar app.jar
+
+USER app
 
 # 8082 = HTTP (GraphQL + /actuator/health), 9082 = gRPC
 EXPOSE 8082 9082

@@ -19,21 +19,28 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Import;
+import org.springframework.kafka.core.KafkaTemplate;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.kafka.KafkaContainer;
 
 import com.auction.listing.TestcontainersConfiguration;
+import com.auction.listing.auction.Auction;
 import com.auction.listing.auction.AuctionOutcome;
+import com.auction.listing.auction.AuctionRepository;
+import com.auction.listing.auction.AuctionStatus;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
-/** The real Kafka publisher against a real broker: topic, key and JSON body as consumers see them. */
+/**
+ * listing-service against a real Kafka broker, in both directions: the events it publishes
+ * (topic, key and JSON as consumers see them) and the bid.placed events it reads.
+ */
 @Testcontainers
 @SpringBootTest(properties = {"listing.scheduler.enabled=false", "listing.events.publisher=kafka",
         "eureka.client.enabled=false", "spring.grpc.server.port=0"})
 @Import(TestcontainersConfiguration.class)
-class KafkaAuctionEventPublisherIntegrationTest {
+class KafkaEventsIT {
 
     @Container
     @ServiceConnection
@@ -46,6 +53,12 @@ class KafkaAuctionEventPublisherIntegrationTest {
 
     @Autowired
     ObjectMapper objectMapper;
+
+    @Autowired
+    AuctionRepository repository;
+
+    @Autowired
+    KafkaTemplate<String, String> kafkaTemplate;
 
     @Test
     void usesTheKafkaPublisher() {
@@ -77,6 +90,35 @@ class KafkaAuctionEventPublisherIntegrationTest {
         assertThat(json.get("finalPrice").decimalValue()).isEqualByComparingTo("180.00");
         // No Java class names in headers: consumers only depend on the JSON fields
         assertThat(record.headers().toArray()).isEmpty();
+    }
+
+    @Test
+    void bidPlacedFromBiddingServiceRaisesTheCurrentPrice() throws Exception {
+        Auction auction = new Auction();
+        auction.setSellerId(7L);
+        auction.setTitle("Vintage watch");
+        auction.setStartPrice(new BigDecimal("100.00"));
+        auction.setReservePrice(new BigDecimal("150.00"));
+        auction.setMinIncrement(new BigDecimal("5.00"));
+        auction.setStartTime(NOW);
+        auction.setEndTime(NOW.plusSeconds(600));
+        auction.setStatus(AuctionStatus.ACTIVE);
+        auction.setCurrentPrice(new BigDecimal("100.00"));
+        auction.setCreatedAt(NOW);
+        Long id = repository.save(auction).getId();
+
+        // Exactly what bidding-service sends: key = auction id, value = JSON string
+        kafkaTemplate.send(BidPlacedListener.BID_PLACED_TOPIC, String.valueOf(id), """
+                {"auctionId": %d, "bidderId": 42, "amount": 120.00, "timestamp": "2030-01-01T10:05:00Z"}
+                """.formatted(id)).get();
+
+        long deadline = System.currentTimeMillis() + 15_000;
+        BigDecimal price = auction.getCurrentPrice();
+        while (price.compareTo(new BigDecimal("120.00")) != 0 && System.currentTimeMillis() < deadline) {
+            Thread.sleep(200);
+            price = repository.findById(id).orElseThrow().getCurrentPrice();
+        }
+        assertThat(price).isEqualByComparingTo("120.00");
     }
 
     /** Reads the topic from the beginning until the message with this key shows up (max 15 s). */

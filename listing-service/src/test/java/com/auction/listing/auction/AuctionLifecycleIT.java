@@ -19,7 +19,7 @@ import com.auction.listing.bidding.HighestBid;
 import com.auction.listing.events.AuctionActivated;
 import com.auction.listing.events.AuctionEnded;
 
-class AuctionLifecycleIntegrationTest extends AbstractIntegrationTest {
+class AuctionLifecycleIT extends AbstractIntegrationTest {
 
     @Test
     void auctionGoesFromScheduledToActiveToEndedWithWinner() {

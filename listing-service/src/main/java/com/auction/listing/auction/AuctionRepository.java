@@ -52,12 +52,19 @@ public interface AuctionRepository extends JpaRepository<Auction, Long> {
             """)
     int closeIfActive(Long id, AuctionOutcome outcome, Long winnerId, BigDecimal finalPrice);
 
+    /**
+     * Sets the current price to a new bid, but only upwards and only while the auction is ACTIVE.
+     * Kafka can deliver a bid twice or an older, lower bid after a newer one; both then change
+     * nothing (returns 0), so the price never goes down.
+     */
     @Transactional
-    @Modifying(flushAutomatically = true)
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("""
             update Auction a
                set a.currentPrice = :amount, a.version = a.version + 1
-             where a.id = :id and a.status = com.auction.listing.auction.AuctionStatus.ACTIVE
+             where a.id = :id
+               and a.status = com.auction.listing.auction.AuctionStatus.ACTIVE
+               and a.currentPrice < :amount
             """)
-    int updateCurrentPriceIfActive(Long id, BigDecimal amount);
+    int raiseCurrentPriceIfActive(Long id, BigDecimal amount);
 }

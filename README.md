@@ -334,7 +334,7 @@ Fluxul manual principal:
 5. Primul cumpărător plasează o ofertă la `POST /api/bids`.
 6. Al doilea cumpărător plasează o ofertă mai mare.
 7. Cu tokenul primului cumpărător, verifică `myNotifications` la `POST /api/notifications/graphql`; răspunsul trebuie să conțină o notificare `OUTBID`.
-8. După închidere, cu tokenul câștigătorului, plătește cu `payForAuction` la `POST /api/payments/graphql` (folderul **Payments**, cu id-ul licitației în `paymentAuctionId`); plata devine `COMPLETED`, iar vânzătorul primește notificarea `PAYMENT_COMPLETED`.
+8. După închidere, cu tokenul câștigătorului, plătește cu `payForAuction` la `POST /api/payments/graphql`; plata devine `COMPLETED`, iar vânzătorul primește notificarea `PAYMENT_COMPLETED`.
 9. Verifică și cazurile negative: fără token la o rută protejată (`401`), rol greșit (`403`) și ofertă după închiderea licitației (`409`).
 
 ---

@@ -25,7 +25,7 @@ import com.auction.listing.events.AuctionEnded;
  * Two scheduler runs (as if from two listing-service instances) try to close the same auction
  * at the same moment. Only one may succeed, and only one AuctionEnded may be published.
  */
-class AuctionCloseConcurrencyTest extends AbstractIntegrationTest {
+class AuctionCloseConcurrencyIT extends AbstractIntegrationTest {
 
     @Test
     void overlappingRunsCloseTheAuctionExactlyOnce() throws Exception {

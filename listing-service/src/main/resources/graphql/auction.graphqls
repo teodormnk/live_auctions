@@ -28,7 +28,7 @@ type Auction {
     startTime: DateTime!
     endTime: DateTime!
     status: AuctionStatus!
-    "Starts at startPrice; after an auction is SOLD it is the final price."
+    "The highest bid so far (startPrice before the first bid). Once ENDED: the final price if SOLD, otherwise the highest bid."
     currentPrice: BigDecimal!
     winnerId: ID
     outcome: AuctionOutcome

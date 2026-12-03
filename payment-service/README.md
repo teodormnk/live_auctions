@@ -66,7 +66,7 @@ docker compose up -d kafka                                          # Kafka pe l
 mvn -pl payment-service spring-boot:run
 ```
 
-GraphiQL este la http://localhost:8085/api/payments/graphiql, cu antetele `X-User-Id` / `X-User-Role` adăugate manual. Postman: folderul **Payments**, cu `paymentAuctionId` setat.
+GraphiQL este la http://localhost:8085/api/payments/graphiql, cu antetele `X-User-Id` / `X-User-Role` adăugate manual. În Postman, cererile merg prin Gateway (`{{baseUrl}}/api/payments/graphql`) cu tokenul câștigătorului.
 
 ## Teste
 

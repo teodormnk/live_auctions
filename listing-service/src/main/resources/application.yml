@@ -29,6 +29,11 @@ spring:
         bidding:
           address: ${BIDDING_GRPC_ADDRESS:static://localhost:9083}
   kafka:
+    consumer:
+      # Used by BidPlacedListener. "earliest": a new consumer group also reads bids that were
+      # placed before listing-service first started
+      group-id: listing-service
+      auto-offset-reset: earliest
     producer:
       # When Kafka is down, give up after a few seconds instead of blocking the scheduler
       # for the default 60 s per event
@@ -39,11 +44,13 @@ spring:
 
 listing:
   events:
-    # "log" writes events to the console; "kafka" sends them to Kafka
+    # "log" writes events to the console; "kafka" sends them to Kafka and also
+    # reads bid.placed from bidding-service to keep currentPrice up to date
     publisher: log
   bidding:
     # "stub": nobody ever bid (every auction ends NO_WINNER);
-    # "grpc": ask bidding-service's GetHighestBid when an auction ends
+    # "grpc": ask bidding-service's GetHighestBid when an auction ends;
+    # "feign": temporary REST call (FeignBiddingClient) until bidding-service serves gRPC
     client: ${BIDDING_CLIENT:stub}
 
 management:
