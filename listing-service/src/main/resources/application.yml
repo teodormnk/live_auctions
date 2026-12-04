@@ -49,8 +49,7 @@ listing:
     publisher: log
   bidding:
     # "stub": nobody ever bid (every auction ends NO_WINNER);
-    # "grpc": ask bidding-service's GetHighestBid when an auction ends;
-    # "feign": temporary REST call (FeignBiddingClient) until bidding-service serves gRPC
+    # "grpc": ask bidding-service's GetHighestBid when an auction ends
     client: ${BIDDING_CLIENT:stub}
 
 management:

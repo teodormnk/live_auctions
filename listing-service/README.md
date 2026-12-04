@@ -148,7 +148,7 @@ Server reflection is on, so Postman's gRPC client and `grpcurl` can list the met
 
 | Env var | Default | Meaning |
 |---|---|---|
-| `BIDDING_CLIENT` | `stub` | `stub` = nobody ever bid (every auction ends `NO_WINNER`); `grpc` = ask bidding-service; `feign` = legacy REST call to `GET /api/bids/{id}/highest` |
+| `BIDDING_CLIENT` | `stub` | `stub` = nobody ever bid (every auction ends `NO_WINNER`); `grpc` = ask bidding-service |
 | `BIDDING_GRPC_ADDRESS` | `static://localhost:9083` (`static://bidding-service:9083` in `docker`) | Where bidding-service's gRPC server is |
 
 Docker Compose uses `BIDDING_CLIENT=grpc`. If the call fails (bidding-service down, or no answer
