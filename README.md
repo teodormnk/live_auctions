@@ -34,16 +34,17 @@ Spre deosebire de un magazin clasic, prețul evoluează în timp, iar cele mai c
 | **Vânzător (Seller)** | Creează listări, setează timpul de start/încheiere, prețul de pornire și prețul de rezervă. |
 | **Ofertant (Bidder)** | Plasează oferte și primește feedback (cea mai mare ofertă / depășit). |
 | **Sistem (System)** | Validează ofertele, schimbă stările licitațiilor după timp, declară câștigătorul și declanșează plata și notificările. |
-| **Administrator (Admin)** | Monitorizează platforma, investighează fraude și dispute, poate suspenda utilizatori sau anula listări. |
+| **Administrator (Admin)** | Contul este creat automat la pornire din `.env` (nu se poate înregistra public). Poate anula orice licitație și poate vedea orice plată. |
 
 ### Funcționalități acoperite (MVP)
 
 - Înregistrare, autentificare și roluri (`BUYER`, `SELLER`, `ADMIN`) cu JWT.
 - Creare și căutare listări; ciclu de viață automat **SCHEDULED → ACTIVE → ENDED**.
-- Plasare oferte cu validare (fereastră de timp, sumă minimă, vânzătorul nu poate licita la propriul articol).
+- Plasare oferte cu validare (fereastră de timp, sumă minimă, vânzătorul nu poate licita la propriul articol), prin REST (`POST /api/bids`) sau GraphQL (`placeBid` la `POST /api/bids/graphql`).
 - Notificări (depășit, câștigat, plată în așteptare): salvate și consultabile prin GraphQL (`POST /api/notifications/graphql`), plus transmitere în timp real prin WebSocket simplu, doar către destinatar (verificabil din Postman).
 - Plată automată la închidere: `payment-service` creează plata câștigătorului; plata se face prin **Stripe (test mode)** dacă există o cheie de test în `.env`, altfel este simulată.
-- Endpoint-uri de administrare și log-uri structurate ale evenimentelor majore.
+- Cont de administrator creat la pornire, care poate anula orice licitație și poate consulta orice plată.
+- Log-uri pentru evenimentele majore (licitație pornită/încheiată, ofertă, plată) și health checks prin Actuator.
 
 ### În afara scopului (de discutat)
 
@@ -61,11 +62,13 @@ Aplicația este formată din **servicii de infrastructură** (Eureka, Gateway) �
 |---|---:|---|---|
 | `discovery-server` | 8761 | **Eureka**: registru în care se înscriu serviciile; permite apeluri după nume logic, nu după IP. | — |
 | `api-gateway` | 8080 | Punct de intrare pentru API. Rutează cererile (`lb://`), validează JWT și transmite identitatea către serviciile protejate. | — |
-| `auth-service` | 8081 | Înregistrare, login și emitere JWT. | `auth_db` |
+| `auth-service` | 8081 | Înregistrare, login și emitere JWT (`/api/auth/register`, `/api/auth/login`). Creează contul de admin la pornire. | `auth_db` |
 | `listing-service` | 8082 | GraphQL pentru licitații și ciclul lor de viață (`SCHEDULED → ACTIVE → ENDED`); declară câștigătorul la închidere. | `listing_db` |
-| `bidding-service` | 8083 | Primește și validează ofertele; gestionează cea mai mare ofertă și ordinea corectă în condiții de concurență. | `bidding_db` |
+| `bidding-service` | 8083 | Primește și validează ofertele (REST `POST /api/bids` și GraphQL `POST /api/bids/graphql`); gestionează cea mai mare ofertă și ordinea corectă în condiții de concurență. | `bidding_db` |
 | `notification-service` | 8084 | Consumă evenimente Kafka și salvează notificări. GraphQL: `POST /api/notifications/graphql`; WebSocket `/ws/notifications`; gRPC către listing pentru vânzătorul unei oferte. | `notification_db` |
 | `payment-service` | 8085 | Creează plata câștigătorului la `auction.ended` (SOLD), o încasează prin Stripe (test mode) sau simulat, primește webhook-ul Stripe și publică evenimentele de plată. GraphQL: `POST /api/payments/graphql`. | `payment_db` |
+
+Porturile din tabel sunt cele din interiorul rețelei Docker. Din afara ei sunt accesibile doar Gateway-ul (`8080`), Eureka (`8761`) și Kafka (`9094`); toate cererile API trec prin Gateway. Pe lângă portul HTTP, `listing-service` și `bidding-service` ascultă și pe porturile gRPC `9082`, respectiv `9083`, folosite doar între servicii.
 
 ### Comunicarea între servicii
 
@@ -171,10 +174,10 @@ sequenceDiagram
     participant K as Kafka
     participant N as notification-service
 
-    B->>GW: POST /api/bids {auctionId, amount} + JWT
+    B->>GW: POST /api/bids {auctionId, amount} sau placeBid (GraphQL) + JWT
     GW->>GW: validează JWT și transmite identitatea
     GW->>BID: forward (descoperit prin Eureka)
-    BID->>LIST: consultă starea licitației și prețul minim
+    BID->>LIST: gRPC GetAuction (starea licitației și prețul minim)
     LIST-->>BID: ACTIVE, endTime, currentPrice
     BID->>DB: tranzacție: blochează starea licitației și inserează oferta
     DB-->>BID: OK
@@ -204,7 +207,7 @@ sequenceDiagram
     participant N as notification-service
 
     S->>LIST: endTime atins -> ACTIVE → ENDED
-    LIST->>BID: consultă cea mai mare ofertă
+    LIST->>BID: gRPC GetHighestBid
     BID-->>LIST: cea mai mare ofertă validă
     LIST->>LIST: compară oferta cu prețul de rezervă
     LIST->>K: auction.ended {winnerId, finalPrice}
@@ -240,17 +243,17 @@ stateDiagram-v2
 
 ## 5. Modelul de date
 
-Schiță inițială; câmpurile se rafinează în implementare.
+Tabelele de mai jos sunt cele create de migrările Flyway ale fiecărui serviciu (`src/main/resources/db/migration`).
 
 **auth_db**
-- `users(id, email, password_hash, role, status, created_at)`
+- `users(id, username UNIQUE, email UNIQUE, password, role, enabled, created_at)` — parola este stocată ca hash BCrypt; `role` este `BUYER`, `SELLER` sau `ADMIN`
 
 **listing_db**
-- `auctions(id, seller_id, title, description, start_price, reserve_price, min_increment, start_time, end_time, status, current_price, winner_id, version)`
+- `auctions(id, seller_id, title, description, start_price, reserve_price, min_increment, start_time, end_time, status, outcome, current_price, winner_id, version, created_at)` — `outcome` este `SOLD` sau `NO_WINNER` după închidere
 
 **bidding_db**
 - `bids(id, auction_id, bidder_id, amount, placed_at, status)` — index pe `(auction_id, amount DESC, placed_at ASC)`
-- `auction_state(auction_id, highest_bid_id, highest_amount, version)` — stare sincronizată la fiecare ofertă
+- `auction_state(auction_id, highest_bid_id, highest_amount, version, ended)` — rândul este blocat (`PESSIMISTIC_WRITE`) la fiecare ofertă, iar `ended` devine `true` la `auction.ended`
 
 **notification_db**
 - `notifications(id, user_id, type, auction_id, message, is_read, created_at, dedup_key)` — `dedup_key` unic, ca un eveniment Kafka livrat de două ori să nu creeze două notificări
@@ -275,11 +278,12 @@ Schiță inițială; câmpurile se rafinează în implementare.
 | Timp real către client | **WebSocket simplu** în `notification-service`, plus GraphQL pentru istoricul notificărilor | GraphQL poate fi verificat din Postman (și în Collection Runner); WebSocket-ul manual, din Postman. |
 | Securitate | **Spring Security + JWT** | JWT emis de `auth-service`, validat de Gateway pe rutele protejate. |
 | Baze de date | **PostgreSQL 16** | Bază de date separată pentru fiecare serviciu. |
-| Migrări schemă | **Flyway**, unde este configurat | Versionarea schemei bazelor de date. |
+| Migrări schemă | **Flyway** în fiecare serviciu cu bază de date | Versionarea schemei bazelor de date. |
 | Plăți | **Stripe** (test mode, `stripe-java`) sau plată simulată | Fără bani reali; cheile `sk_live_` sunt refuzate. Fără cheie în `.env`, plățile sunt simulate, ca proiectul să ruleze fără cont Stripe. |
 | Containerizare | **Docker + Docker Compose**, build multi-stage per serviciu | Pornirea infrastructurii și serviciilor local. |
 | Testare API | **Postman** | Testarea endpoint-urilor și a fluxurilor. |
-| Testare cod | **JUnit 5, Mockito, Testcontainers** | Teste unitare și de integrare. |
+| Testare cod | **JUnit 5, Mockito, Testcontainers, JaCoCo** | Teste unitare și de integrare (cu PostgreSQL și Kafka reale în Docker); JaCoCo măsoară acoperirea codului. |
+| CI | **GitHub Actions** (`.github/workflows/ci.yml`) | La fiecare push și pull request rulează `mvn verify` și build-ul imaginilor Docker. |
 | Observabilitate | **Spring Actuator și log-uri** | Health checks și diagnosticare. |
 | Build | **Maven** (multi-module) | Build pentru modulele proiectului. |
 | Control versiuni | **Git + GitHub** | Lucru colaborativ și integrarea modificărilor. |
@@ -288,12 +292,49 @@ Schiță inițială; câmpurile se rafinează în implementare.
 
 ## 7. Containerizare (Docker Compose)
 
-Stack-ul local se pornește din rădăcina repository-ului:
+### Pornire
+
+Cerințe: Docker Desktop pornit. Pentru build și teste fără Docker Compose: Java 21 și Maven.
+
+1. Copiază `.env.example` în `.env`, în rădăcina repository-ului. Fără `.env`, `docker compose` se oprește cu mesajul `Set ADMIN_USERNAME in .env`.
+
+   ```bash
+   cp .env.example .env
+   ```
+
+2. Pornește tot stack-ul:
+
+   ```bash
+   docker compose up -d --build
+   docker compose ps
+   ```
+
+3. Așteaptă ca toate containerele să fie `healthy`. În primele aproximativ 30 de secunde după pornirea Gateway-ului, cererile pot primi `503 Service Unavailable`: Gateway-ul încă nu a aflat de la Eureka unde rulează serviciile. Cererea se repetă după câteva secunde.
+
+4. Oprire: `docker compose down` (păstrează datele) sau `docker compose down -v` (șterge și bazele de date).
+
+Variabilele din `.env`:
+
+| Variabilă | Rol |
+|---|---|
+| `JWT_SECRET` | Cheia cu care `auth-service` semnează tokenurile și Gateway-ul le verifică; minimum 32 de caractere. |
+| `ADMIN_USERNAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Contul de administrator creat la pornirea `auth-service`. Se autentifică normal, la `POST /api/auth/login`. |
+| `STRIPE_SECRET_KEY` | Gol = plăți simulate. O cheie de test Stripe (`sk_test_...`) = plăți prin Stripe test mode. Cheile `sk_live_` sunt refuzate. |
+| `STRIPE_WEBHOOK_SECRET` | Opțional, pentru webhook-ul Stripe (`stripe listen --forward-to localhost:8080/api/payments/stripe/webhook`). |
+
+### Build și teste
 
 ```bash
-docker compose up -d --build
-docker compose ps
+export JWT_SECRET=ci-jwt-secret-minimum-length-32-characters-long   # aceeași valoare ca în CI
+mvn test      # testele rulate de Surefire (clasele *Test)
+mvn verify    # în plus testele *IT din listing-service (Failsafe); aceasta este comanda din CI
 ```
+
+Multe teste pornesc PostgreSQL și Kafka reale în Docker prin Testcontainers (de exemplu `PaymentFlowIntegrationTest`, `KafkaListenerIntegrationTest`, `BidConcurrencyIntegrationTest`), deci Docker trebuie să fie pornit și pentru `mvn test`.
+
+Raportul de acoperire JaCoCo se generează la fiecare rulare, în `<modul>/target/site/jacoco/index.html` (de exemplu `payment-service/target/site/jacoco/index.html`).
+
+### Kafka
 
 Pentru a verifica brokerul Kafka:
 
@@ -310,9 +351,11 @@ Kafka folosește două adrese, în funcție de locul din care se conectează cli
 
 Brokerul folosește listener-ele `INTERNAL` și `EXTERNAL`, plus listener-ul `CONTROLLER` necesar modului KRaft. În configurația locală este un singur broker, potrivit pentru dezvoltare, nu pentru disponibilitate ridicată.
 
-Porturile publicate pentru dezvoltare sunt Gateway `8080`, Eureka `8761`, auth-service `8081` și Kafka `9094`. Bazele de date și serviciile interne, inclusiv `notification-service`, nu trebuie accesate direct din host; folosește Gateway-ul. Pentru notificări, endpoint-ul este `POST http://localhost:8080/api/notifications/graphql`, iar pentru plăți `POST http://localhost:8080/api/payments/graphql`; ambele necesită JWT.
+### Porturi și configurație
 
-Configurația sensibilă (parole, chei Stripe și secretul JWT) se păstrează în `.env`, care nu se încarcă în Git. Repository-ul trebuie să conțină doar valori demonstrative în `.env.example`. În rețeaua Compose, serviciile se conectează folosind numele serviciului, de exemplu `kafka:9092` sau `discovery-server:8761/eureka`.
+Porturile publicate pe host sunt doar Gateway `8080`, Eureka `8761` (dashboard la `http://localhost:8761`) și Kafka `9094`. Serviciile de business, inclusiv `auth-service`, și bazele de date nu sunt publicate; toate cererile trec prin Gateway (de exemplu `POST http://localhost:8080/api/auth/login`). Pentru notificări, endpoint-ul este `POST http://localhost:8080/api/notifications/graphql`, iar pentru plăți `POST http://localhost:8080/api/payments/graphql`; ambele necesită JWT.
+
+Configurația sensibilă (parola de admin, chei Stripe și secretul JWT) se păstrează în `.env`, care este în `.gitignore`. Repository-ul conține doar valori demonstrative, în `.env.example`; în CI, datele de admin vin din GitHub Secrets. În rețeaua Compose, serviciile se conectează folosind numele serviciului, de exemplu `kafka:9092` sau `discovery-server:8761/eureka`.
 
 ---
 
@@ -332,22 +375,28 @@ Fluxul manual principal:
 2. Cu tokenul vânzătorului, creează o licitație prin GraphQL la `POST /api/auctions/graphql`.
 3. Înregistrează doi utilizatori `BUYER` și autentifică-i separat; fiecare cont primește propriul token.
 4. Așteaptă ca licitația să devină `ACTIVE`.
-5. Primul cumpărător plasează o ofertă la `POST /api/bids`.
-6. Al doilea cumpărător plasează o ofertă mai mare.
+5. Primul cumpărător plasează o ofertă la `POST /api/bids` (REST).
+6. Al doilea cumpărător plasează o ofertă mai mare, de exemplu prin GraphQL: `mutation { placeBid(input: {auctionId: "1", amount: 30}) { id amount status } }` la `POST /api/bids/graphql`.
 7. Cu tokenul primului cumpărător, verifică `myNotifications` la `POST /api/notifications/graphql`; răspunsul trebuie să conțină o notificare `OUTBID`.
-8. După închidere, cu tokenul câștigătorului, plătește cu `payForAuction` la `POST /api/payments/graphql`; plata devine `COMPLETED`, iar vânzătorul primește notificarea `PAYMENT_COMPLETED`.
-9. Verifică și cazurile negative: fără token la o rută protejată (`401`), rol greșit (`403`) și ofertă după închiderea licitației (`409`).
+8. După `endTime`, licitația devine `ENDED` cu `outcome: SOLD`, iar câștigătorul are o plată `PENDING` (query `payment(auctionId: "1")` la `POST /api/payments/graphql`).
+9. Cu tokenul câștigătorului, plătește cu `payForAuction`; plata devine `COMPLETED`, iar vânzătorul primește notificarea `PAYMENT_COMPLETED`. Cu `simulateDecline: true` se simulează un card refuzat (`FAILED`), după care plata se poate reîncerca.
+10. Verifică și cazurile negative: fără token la o rută protejată (`401` de la Gateway), rol greșit (`403` la REST, eroare `FORBIDDEN` la GraphQL) și ofertă după închiderea licitației (`409`).
+
+Pentru operațiile de administrator, autentifică-te la `POST /api/auth/login` cu `ADMIN_USERNAME` și `ADMIN_PASSWORD` din `.env`.
 
 ---
 
 ## 9. Structura repository-ului
 
 ```text
-auction-platform/
+live_auctions/
 ├── README.md
-├── docker-compose.yml
-├── .env.example
-├── pom.xml
+├── pom.xml                      # proiect Maven multi-module (+ JaCoCo)
+├── docker-compose.yml           # tot stack-ul
+├── docker-compose.discovery.yml # doar Eureka, pentru rulare locală din IDE
+├── .env.example                 # model pentru .env
+├── .github/workflows/ci.yml     # GitHub Actions: mvn verify + docker compose build
+├── contracts/                   # fișierele .proto (gRPC) comune
 ├── discovery-server/
 ├── api-gateway/
 ├── auth-service/
@@ -355,33 +404,29 @@ auction-platform/
 ├── bidding-service/
 ├── notification-service/
 ├── payment-service/
-├── postman/
-│   ├── Auction-Platform.postman_collection.json
-│   └── local.postman_environment.json
-├── infra/
-│   └── postgres/init.sql
-└── docs/
-    └── diagrame/
+└── postman/
+    ├── Auction-Platform.postman_collection.json
+    └── local.postman_environment.json
 ```
+
+Fiecare serviciu are propriul `Dockerfile`. `contracts`, `listing-service`, `bidding-service`, `notification-service` și `payment-service` au și un `README.md` cu detalii despre API și configurație.
 
 ---
 
 ## 10. Împărțirea responsabilităților în echipă
 
-Propunere inițială, de ajustat după numărul final de membri:
-
 | Membru | Responsabilitate principală |
 |---|---|
 | `Mincă Teodor` | Infrastructură: Eureka, Gateway, Docker Compose, CI, auth-service |
 | `Hongu Ștefan` | listing-service (ciclul de viață, scheduler) + Postman |
-| `Nistor Laurențiu` | bidding-service (validare, concurență) + teste de concurență |
+| `Nistor Laurențiu` | bidding-service (validare, concurență, gRPC și GraphQL) + teste de concurență |
 | `Lalu Vlăduț` | notification-service, payment-service, documentație |
 
 ---
 
 ## 11. Lista de neclarități
 
-Întrebări și provocări anticipate pentru discuția de la laborator. Cele marcate cu ⭐ pot influența cel mai mult arhitectura.
+Întrebări și provocări anticipate pentru discuția de la laborator. Cele marcate cu ⭐ pot influența cel mai mult arhitectura. Ce am ales în implementare pentru o parte dintre ele este rezumat în [11.1](#111-ce-am-ales-în-implementare).
 
 ### A. Cerințe și limitele proiectului
 
@@ -436,5 +481,22 @@ Propunere inițială, de ajustat după numărul final de membri:
 31. **Postman și fluxuri temporizate:** este acceptabil să folosim licitații scurte în mediul de test pentru a verifica închiderea automată?
 32. **Testarea WebSocket:** este suficientă verificarea REST în Collection Runner/Newman și verificarea manuală a WebSocket-ului?
 33. **Observabilitate:** sunt suficiente log-urile și Actuator sau sunt necesare Prometheus, Grafana ori tracing distribuit?
+
+### 11.1 Ce am ales în implementare
+
+| Întrebare | Ce am ales |
+|---|---|
+| 1, 23 (livrare Kafka, outbox) | Fără *outbox pattern*. Evenimentele se publică după salvarea în baza de date; dacă Kafka nu este disponibil, evenimentul se pierde, dar este scris complet în log. Consumatorii sunt idempotenți (vezi 24). |
+| 3, 16, 32 (notificări fără interfață, WebSocket) | Notificările se salvează și se citesc prin GraphQL (`myNotifications`) și se transmit în timp real prin WebSocket simplu, fără STOMP. Conexiunea se autentifică cu token în antetul `Authorization` la handshake. |
+| 4, 29 (Stripe) | Stripe în test mode, dacă `.env` conține o cheie `sk_test_`; altfel plată simulată. Datele cardului nu ajung în sistem. |
+| 5 (deploy local) | `docker compose up --build`, plus GitHub Actions care rulează testele și build-ul imaginilor la fiecare push. |
+| 6, 11 (ordinea de pornire) | `depends_on` cu `service_healthy`. Gateway-ul poate răspunde `503` în primele aproximativ 30 de secunde, până preia lista de servicii de la Eureka (vezi secțiunea 7). |
+| 8 (PostgreSQL) | Câte un container PostgreSQL pentru fiecare serviciu. |
+| 15 (unde se validează JWT) | La Gateway, care transmite identitatea în antetele `X-User-Id` și `X-User-Role`. Serviciile nu sunt publicate pe host, deci nu pot fi apelate ocolind Gateway-ul. |
+| 20 (ordinea ofertelor) | Blocare pesimistă pe rândul `auction_state` (`PESSIMISTIC_WRITE`), verificată de un test de concurență (`BidConcurrencyIntegrationTest`). |
+| 21 (ora autoritară) | `bidding-service` compară ora serverului cu `endTime` primit prin gRPC și respinge oferta, chiar dacă scheduler-ul nu a închis încă licitația. |
+| 24 (idempotență) | `notification-service` are `dedup_key` unic, `payment-service` are `auction_id` unic, iar evenimentele duplicate sunt ignorate. |
+| 25 (plată eșuată) | Câștigătorul poate reîncerca plata; nu se trece automat la al doilea ofertant. |
+| 30 (rolul Admin) | Primul admin este creat la pornire din `.env`; nu se poate înregistra public. Poate anula orice licitație și vedea orice plată. |
 
 ---
