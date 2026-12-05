@@ -14,7 +14,6 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
-import feign.FeignException;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 
@@ -26,16 +25,6 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ApiException.class)
     public ResponseEntity<ApiError> handleApi(ApiException ex, HttpServletRequest request) {
         return build(ex.getStatus(), ex.getMessage(), request, null);
-    }
-
-    @ExceptionHandler(FeignException.NotFound.class)
-    public ResponseEntity<ApiError> handleListingNotFound(FeignException.NotFound ex, HttpServletRequest request) {
-        return build(HttpStatus.NOT_FOUND, "Auction not found", request, null);
-    }
-
-    @ExceptionHandler(FeignException.class)
-    public ResponseEntity<ApiError> handleListingUnavailable(FeignException ex, HttpServletRequest request) {
-        return build(HttpStatus.BAD_GATEWAY, "Listing service is unavailable", request, null);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

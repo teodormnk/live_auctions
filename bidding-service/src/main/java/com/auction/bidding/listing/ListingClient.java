@@ -7,10 +7,14 @@ import java.util.concurrent.TimeUnit;
 import org.springframework.grpc.client.GrpcChannelFactory;
 import org.springframework.stereotype.Component;
 
+import com.auction.bidding.common.HttpExceptions;
 import com.auction.contracts.listing.v1.AuctionInfo;
 import com.auction.contracts.listing.v1.GetAuctionRequest;
 import com.auction.contracts.listing.v1.ListingServiceGrpc;
 import com.google.protobuf.Timestamp;
+
+import io.grpc.Status;
+import io.grpc.StatusRuntimeException;
 
 /** Calls listing-service over gRPC to retrieve the state needed to validate a bid. */
 @Component
@@ -24,8 +28,16 @@ public class ListingClient {
     }
 
     public AuctionSnapshot getAuction(Long id) {
-        AuctionInfo auction = listing.withDeadlineAfter(DEADLINE_SECONDS, TimeUnit.SECONDS)
-                .getAuction(GetAuctionRequest.newBuilder().setAuctionId(id).build());
+        AuctionInfo auction;
+        try {
+            auction = listing.withDeadlineAfter(DEADLINE_SECONDS, TimeUnit.SECONDS)
+                    .getAuction(GetAuctionRequest.newBuilder().setAuctionId(id).build());
+        } catch (StatusRuntimeException e) {
+            if (e.getStatus().getCode() == Status.Code.NOT_FOUND) {
+                throw HttpExceptions.notFound("Auction not found");
+            }
+            throw HttpExceptions.badGateway("Listing service is unavailable");
+        }
 
         return new AuctionSnapshot(
                 auction.getAuctionId(),
