@@ -2,445 +2,679 @@
   "info": {
     "_postman_id": "4f6c2a7e-1b7d-4a0e-9a63-6d1d8f0b9a11",
     "name": "Auction Platform",
-    "description": "Real-time auction platform. One folder per area (README §8). All requests go through the API Gateway at {{baseUrl}}. Run with the 'Local' environment.",
+    "description": "Real-time auction platform, tested only through the API Gateway at {{baseUrl}} (http://localhost:8080). Use the 'Local' environment.\n\nOrder: Auth first (creates the test users and their JWTs), then Listings, Bidding, Notifications, Payments, Admin. Flux complet is self-contained. The whole collection runs in the Collection Runner in about 3 minutes.\n\nAPIs: GraphQL everywhere (POST .../graphql), except auth-service's register/login, which hands out the JWT.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
     {
-      "name": "Listings",
+      "name": "Auth",
       "item": [
         {
-          "name": "0. Setup: users and tokens",
-          "item": [
+          "name": "Register seller",
+          "event": [
             {
-              "name": "Register seller",
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "// 201 = created. On a re-run the user already exists: auth-service should answer 409, but it",
-                      "// currently turns its errors into an empty 403 (reported to its owner). The login request",
-                      "// below is the real check that the user exists.",
-                      "pm.test('Registered (201) or already registered (409/403)', () => pm.expect(pm.response.code).to.be.oneOf([201, 409, 403]));"
-                    ]
-                  }
-                }
-              ],
-              "request": {
-                "auth": {
-                  "type": "noauth"
-                },
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"username\": \"{{sellerUsername}}\",\n  \"email\": \"{{sellerUsername}}@example.com\",\n  \"password\": \"{{testPassword}}\",\n  \"role\": \"SELLER\"\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{baseUrl}}/api/auth/register",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "api",
-                    "auth",
-                    "register"
-                  ]
-                }
-              }
-            },
-            {
-              "name": "Register other seller",
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "// 201 = created. On a re-run the user already exists: auth-service should answer 409, but it",
-                      "// currently turns its errors into an empty 403 (reported to its owner). The login request",
-                      "// below is the real check that the user exists.",
-                      "pm.test('Registered (201) or already registered (409/403)', () => pm.expect(pm.response.code).to.be.oneOf([201, 409, 403]));"
-                    ]
-                  }
-                }
-              ],
-              "request": {
-                "auth": {
-                  "type": "noauth"
-                },
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"username\": \"{{otherSellerUsername}}\",\n  \"email\": \"{{otherSellerUsername}}@example.com\",\n  \"password\": \"{{testPassword}}\",\n  \"role\": \"SELLER\"\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{baseUrl}}/api/auth/register",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "api",
-                    "auth",
-                    "register"
-                  ]
-                }
-              }
-            },
-            {
-              "name": "Register buyer",
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "// 201 = created. On a re-run the user already exists: auth-service should answer 409, but it",
-                      "// currently turns its errors into an empty 403 (reported to its owner). The login request",
-                      "// below is the real check that the user exists.",
-                      "pm.test('Registered (201) or already registered (409/403)', () => pm.expect(pm.response.code).to.be.oneOf([201, 409, 403]));"
-                    ]
-                  }
-                }
-              ],
-              "request": {
-                "auth": {
-                  "type": "noauth"
-                },
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"username\": \"{{buyerUsername}}\",\n  \"email\": \"{{buyerUsername}}@example.com\",\n  \"password\": \"{{testPassword}}\",\n  \"role\": \"BUYER\"\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{baseUrl}}/api/auth/register",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "api",
-                    "auth",
-                    "register"
-                  ]
-                }
-              }
-            },
-            {
-              "name": "Register admin",
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "// 201 = created. On a re-run the user already exists: auth-service should answer 409, but it",
-                      "// currently turns its errors into an empty 403 (reported to its owner). The login request",
-                      "// below is the real check that the user exists.",
-                      "pm.test('Registered (201) or already registered (409/403)', () => pm.expect(pm.response.code).to.be.oneOf([201, 409, 403]));"
-                    ]
-                  }
-                }
-              ],
-              "request": {
-                "auth": {
-                  "type": "noauth"
-                },
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"username\": \"{{adminUsername}}\",\n  \"email\": \"{{adminUsername}}@example.com\",\n  \"password\": \"{{testPassword}}\",\n  \"role\": \"BUYER\"\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{baseUrl}}/api/auth/register",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "api",
-                    "auth",
-                    "register"
-                  ]
-                }
-              }
-            },
-            {
-              "name": "Login seller",
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
-                      "const token = pm.response.json().token;",
-                      "pm.test('Got a token', () => pm.expect(token).to.be.a('string').and.not.empty);",
-                      "",
-                      "// The JWT payload holds user_id and role; the Gateway turns them into X-User-Id / X-User-Role",
-                      "function claims(token) {",
-                      "    const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');",
-                      "    return JSON.parse(atob(payload + '='.repeat((4 - payload.length % 4) % 4)));",
-                      "}",
-                      "pm.environment.set('sellerToken', token);",
-                      "pm.environment.set('sellerId', String(claims(token).user_id));",
-                      "pm.test('Token is for a SELLER', () => pm.expect(claims(token).role).to.eql('SELLER'));"
-                    ]
-                  }
-                }
-              ],
-              "request": {
-                "auth": {
-                  "type": "noauth"
-                },
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"username\": \"{{sellerUsername}}\",\n  \"password\": \"{{testPassword}}\"\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{baseUrl}}/api/auth/login",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "api",
-                    "auth",
-                    "login"
-                  ]
-                }
-              }
-            },
-            {
-              "name": "Login other seller",
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
-                      "const token = pm.response.json().token;",
-                      "pm.test('Got a token', () => pm.expect(token).to.be.a('string').and.not.empty);",
-                      "",
-                      "// The JWT payload holds user_id and role; the Gateway turns them into X-User-Id / X-User-Role",
-                      "function claims(token) {",
-                      "    const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');",
-                      "    return JSON.parse(atob(payload + '='.repeat((4 - payload.length % 4) % 4)));",
-                      "}",
-                      "pm.environment.set('otherSellerToken', token);"
-                    ]
-                  }
-                }
-              ],
-              "request": {
-                "auth": {
-                  "type": "noauth"
-                },
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"username\": \"{{otherSellerUsername}}\",\n  \"password\": \"{{testPassword}}\"\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{baseUrl}}/api/auth/login",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "api",
-                    "auth",
-                    "login"
-                  ]
-                }
-              }
-            },
-            {
-              "name": "Login buyer",
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
-                      "const token = pm.response.json().token;",
-                      "pm.test('Got a token', () => pm.expect(token).to.be.a('string').and.not.empty);",
-                      "",
-                      "// The JWT payload holds user_id and role; the Gateway turns them into X-User-Id / X-User-Role",
-                      "function claims(token) {",
-                      "    const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');",
-                      "    return JSON.parse(atob(payload + '='.repeat((4 - payload.length % 4) % 4)));",
-                      "}",
-                      "pm.environment.set('buyerToken', token);"
-                    ]
-                  }
-                }
-              ],
-              "request": {
-                "auth": {
-                  "type": "noauth"
-                },
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"username\": \"{{buyerUsername}}\",\n  \"password\": \"{{testPassword}}\"\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{baseUrl}}/api/auth/login",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "api",
-                    "auth",
-                    "login"
-                  ]
-                }
-              }
-            },
-            {
-              "name": "Login admin",
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
-                      "const token = pm.response.json().token;",
-                      "pm.test('Got a token', () => pm.expect(token).to.be.a('string').and.not.empty);",
-                      "",
-                      "// The JWT payload holds user_id and role; the Gateway turns them into X-User-Id / X-User-Role",
-                      "function claims(token) {",
-                      "    const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');",
-                      "    return JSON.parse(atob(payload + '='.repeat((4 - payload.length % 4) % 4)));",
-                      "}",
-                      "",
-                      "// Public registration cannot create ADMIN users. The token is kept only if this user was",
-                      "// promoted to ADMIN in auth_db (see the folder description); otherwise admin requests are skipped.",
-                      "if (claims(token).role === 'ADMIN') {",
-                      "    pm.environment.set('adminToken', token);",
-                      "} else {",
-                      "    pm.environment.unset('adminToken');",
-                      "    console.log('adminUsername is not an ADMIN: admin requests will be skipped');",
-                      "}"
-                    ]
-                  }
-                }
-              ],
-              "request": {
-                "auth": {
-                  "type": "noauth"
-                },
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"username\": \"{{adminUsername}}\",\n  \"password\": \"{{testPassword}}\"\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{baseUrl}}/api/auth/login",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "api",
-                    "auth",
-                    "login"
-                  ]
-                }
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// 409 = the user already exists from an earlier run; the login below works either way",
+                  "pm.test('Registered (201) or already registered (409)', () => pm.expect(pm.response.code).to.be.oneOf([201, 409]));"
+                ]
               }
             }
           ],
-          "description": "Registers the test users through the Gateway (auth-service) and logs them in. Each login stores the user's JWT ({{sellerToken}}, {{otherSellerToken}}, {{buyerToken}}); the Listings requests send it as `Authorization: Bearer ...`. The Gateway checks it and passes the user on to listing-service, so every request goes only through http://localhost:8080.\n\nRunning it again is fine: an existing user gets 409 on register and simply logs in.\n\n**Admin:** auth-service does not allow registering ADMIN users. To run the admin checks, promote the admin test user once, then run this folder again:\n\n`docker compose exec auth-db psql -U auth -d auth_db -c \"update users set role = 'ADMIN' where username = 'pm_admin'\"`\n\nWithout it, the requests marked (admin) are skipped."
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{sellerUsername}}\",\n  \"email\": \"{{sellerUsername}}@example.com\",\n  \"password\": \"{{testPassword}}\",\n  \"role\": \"SELLER\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            }
+          }
         },
+        {
+          "name": "Register other seller",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// 409 = the user already exists from an earlier run; the login below works either way",
+                  "pm.test('Registered (201) or already registered (409)', () => pm.expect(pm.response.code).to.be.oneOf([201, 409]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{otherSellerUsername}}\",\n  \"email\": \"{{otherSellerUsername}}@example.com\",\n  \"password\": \"{{testPassword}}\",\n  \"role\": \"SELLER\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Register buyer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// 409 = the user already exists from an earlier run; the login below works either way",
+                  "pm.test('Registered (201) or already registered (409)', () => pm.expect(pm.response.code).to.be.oneOf([201, 409]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{buyerUsername}}\",\n  \"email\": \"{{buyerUsername}}@example.com\",\n  \"password\": \"{{testPassword}}\",\n  \"role\": \"BUYER\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Register second buyer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// 409 = the user already exists from an earlier run; the login below works either way",
+                  "pm.test('Registered (201) or already registered (409)', () => pm.expect(pm.response.code).to.be.oneOf([201, 409]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{buyer2Username}}\",\n  \"email\": \"{{buyer2Username}}@example.com\",\n  \"password\": \"{{testPassword}}\",\n  \"role\": \"BUYER\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Register an existing username -> 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409 Conflict', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{sellerUsername}}\",\n  \"email\": \"{{sellerUsername}}@example.com\",\n  \"password\": \"{{testPassword}}\",\n  \"role\": \"SELLER\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Register as ADMIN -> 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403: ADMIN cannot self-register', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"pm_wannabe_admin\",\n  \"email\": \"pm_wannabe_admin@example.com\",\n  \"password\": \"{{testPassword}}\",\n  \"role\": \"ADMIN\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Register with invalid data -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400 Bad Request', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"x\",\n  \"email\": \"not-an-email\",\n  \"password\": \"short\",\n  \"role\": \"BUYER\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Login with a wrong password -> 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401 Unauthorized', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{sellerUsername}}\",\n  \"password\": \"definitely-wrong\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Login seller",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const token = pm.response.json().token;",
+                  "pm.test('Got a token', () => pm.expect(token).to.be.a('string').and.not.empty);",
+                  "",
+                  "// The JWT payload holds user_id and role; the Gateway turns them into X-User-Id / X-User-Role",
+                  "function claims(token) {",
+                  "    const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');",
+                  "    return JSON.parse(atob(payload + '='.repeat((4 - payload.length % 4) % 4)));",
+                  "}",
+                  "",
+                  "pm.test('Token is for a SELLER', () => pm.expect(claims(token).role).to.eql('SELLER'));",
+                  "pm.environment.set('sellerToken', token);",
+                  "pm.environment.set('sellerId', String(claims(token).user_id));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{sellerUsername}}\",\n  \"password\": \"{{testPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Login other seller",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const token = pm.response.json().token;",
+                  "pm.test('Got a token', () => pm.expect(token).to.be.a('string').and.not.empty);",
+                  "",
+                  "// The JWT payload holds user_id and role; the Gateway turns them into X-User-Id / X-User-Role",
+                  "function claims(token) {",
+                  "    const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');",
+                  "    return JSON.parse(atob(payload + '='.repeat((4 - payload.length % 4) % 4)));",
+                  "}",
+                  "",
+                  "pm.test('Token is for a SELLER', () => pm.expect(claims(token).role).to.eql('SELLER'));",
+                  "pm.environment.set('otherSellerToken', token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{otherSellerUsername}}\",\n  \"password\": \"{{testPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Login buyer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const token = pm.response.json().token;",
+                  "pm.test('Got a token', () => pm.expect(token).to.be.a('string').and.not.empty);",
+                  "",
+                  "// The JWT payload holds user_id and role; the Gateway turns them into X-User-Id / X-User-Role",
+                  "function claims(token) {",
+                  "    const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');",
+                  "    return JSON.parse(atob(payload + '='.repeat((4 - payload.length % 4) % 4)));",
+                  "}",
+                  "",
+                  "pm.test('Token is for a BUYER', () => pm.expect(claims(token).role).to.eql('BUYER'));",
+                  "pm.environment.set('buyerToken', token);",
+                  "pm.environment.set('buyerId', String(claims(token).user_id));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{buyerUsername}}\",\n  \"password\": \"{{testPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Login second buyer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const token = pm.response.json().token;",
+                  "pm.test('Got a token', () => pm.expect(token).to.be.a('string').and.not.empty);",
+                  "",
+                  "// The JWT payload holds user_id and role; the Gateway turns them into X-User-Id / X-User-Role",
+                  "function claims(token) {",
+                  "    const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');",
+                  "    return JSON.parse(atob(payload + '='.repeat((4 - payload.length % 4) % 4)));",
+                  "}",
+                  "",
+                  "pm.test('Token is for a BUYER', () => pm.expect(claims(token).role).to.eql('BUYER'));",
+                  "pm.environment.set('buyer2Token', token);",
+                  "pm.environment.set('buyer2Id', String(claims(token).user_id));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{buyer2Username}}\",\n  \"password\": \"{{testPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Login admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const token = pm.response.json().token;",
+                  "pm.test('Got a token', () => pm.expect(token).to.be.a('string').and.not.empty);",
+                  "",
+                  "// The JWT payload holds user_id and role; the Gateway turns them into X-User-Id / X-User-Role",
+                  "function claims(token) {",
+                  "    const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');",
+                  "    return JSON.parse(atob(payload + '='.repeat((4 - payload.length % 4) % 4)));",
+                  "}",
+                  "",
+                  "pm.test('Token is for a ADMIN', () => pm.expect(claims(token).role).to.eql('ADMIN'));",
+                  "pm.environment.set('adminToken', token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{adminUsername}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          }
+        }
+      ],
+      "description": "Run this folder first: it creates the test users and stores their JWTs, which every other folder uses.\n\nauth-service keeps a REST API (register/login): it is the entry point that hands out the JWT, before any GraphQL call can be made. Running it again is fine (existing users get 409 and simply log in).\n\nThe admin user is created by auth-service at startup from ADMIN_USERNAME / ADMIN_PASSWORD in `.env`; the environment variables adminUsername / adminPassword must match them (defaults: `.env.example`)."
+    },
+    {
+      "name": "Listings",
+      "item": [
         {
           "name": "1. Create, read, cancel",
           "item": [
@@ -726,7 +960,6 @@
                       "const res = pm.response.json();",
                       "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
                       "const data = res.data.cancelAuction;",
-                      "",
                       "pm.test('Auction is CANCELLED', () => pm.expect(data.status).to.eql('CANCELLED'));"
                     ]
                   }
@@ -1403,7 +1636,7 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "pm.test('Gateway answers 401 Unauthorized', () => pm.response.to.have.status(401));"
+                      "pm.test('Gateway answers 401 Unauthorized (no or invalid JWT)', () => pm.response.to.have.status(401));"
                     ]
                   }
                 }
@@ -1459,7 +1692,7 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "pm.test('Gateway answers 401 Unauthorized', () => pm.response.to.have.status(401));"
+                      "pm.test('Gateway answers 401 Unauthorized (no or invalid JWT)', () => pm.response.to.have.status(401));"
                     ]
                   }
                 }
@@ -1517,7 +1750,6 @@
                       "    pm.expect(res.errors[0].extensions.classification).to.eql('NOT_FOUND');",
                       "    pm.expect(res.errors[0].message).to.be.a('string').and.not.empty;",
                       "});",
-                      "",
                       "pm.test('data.auction is null', () => pm.expect(res.data.auction).to.be.null);"
                     ]
                   }
@@ -1967,147 +2199,9 @@
                   ]
                 }
               }
-            },
-            {
-              "name": "(admin) Setup: create auction for the admin check",
-              "event": [
-                {
-                  "listen": "prerequest",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "if (!pm.environment.get('adminToken')) {",
-                      "    console.log('Skipped: no adminToken (see the Setup folder description)');",
-                      "    pm.execution.skipRequest();",
-                      "}",
-                      "",
-                      "const now = Date.now();",
-                      "pm.variables.set('startTime', new Date(now + 3600 * 1000).toISOString());",
-                      "pm.variables.set('endTime', new Date(now + 7200 * 1000).toISOString());"
-                    ]
-                  }
-                },
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
-                      "const res = pm.response.json();",
-                      "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
-                      "const data = res.data.createAuction;",
-                      "pm.environment.set('adminAuctionId', data.id);"
-                    ]
-                  }
-                }
-              ],
-              "request": {
-                "auth": {
-                  "type": "bearer",
-                  "bearer": [
-                    {
-                      "key": "token",
-                      "value": "{{sellerToken}}",
-                      "type": "string"
-                    }
-                  ]
-                },
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "graphql",
-                  "graphql": {
-                    "query": "mutation CreateAuction($input: CreateAuctionInput!) {\n  createAuction(input: $input) {\n    id sellerId title description startPrice reservePrice minIncrement startTime endTime status currentPrice winnerId outcome createdAt\n  }\n}",
-                    "variables": "{\n  \"input\": {\n    \"title\": \"Vintage watch\",\n    \"description\": \"Mechanical, 1970s, works fine\",\n    \"startPrice\": 100,\n    \"reservePrice\": 150,\n    \"minIncrement\": 5,\n    \"startTime\": \"{{startTime}}\",\n    \"endTime\": \"{{endTime}}\"\n  }\n}"
-                  }
-                },
-                "url": {
-                  "raw": "{{baseUrl}}/api/auctions/graphql",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "api",
-                    "auctions",
-                    "graphql"
-                  ]
-                }
-              }
-            },
-            {
-              "name": "(admin) Cancel by ADMIN (not the seller) -> CANCELLED",
-              "event": [
-                {
-                  "listen": "prerequest",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "if (!pm.environment.get('adminToken')) {",
-                      "    console.log('Skipped: no adminToken (see the Setup folder description)');",
-                      "    pm.execution.skipRequest();",
-                      "}"
-                    ]
-                  }
-                },
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
-                      "const res = pm.response.json();",
-                      "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
-                      "const data = res.data.cancelAuction;",
-                      "pm.test('Auction is CANCELLED', () => pm.expect(data.status).to.eql('CANCELLED'));"
-                    ]
-                  }
-                }
-              ],
-              "request": {
-                "auth": {
-                  "type": "bearer",
-                  "bearer": [
-                    {
-                      "key": "token",
-                      "value": "{{adminToken}}",
-                      "type": "string"
-                    }
-                  ]
-                },
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "graphql",
-                  "graphql": {
-                    "query": "mutation CancelAuction($id: ID!) {\n  cancelAuction(id: $id) {\n    id\n    status\n  }\n}",
-                    "variables": "{\n  \"id\": \"{{adminAuctionId}}\"\n}"
-                  }
-                },
-                "url": {
-                  "raw": "{{baseUrl}}/api/auctions/graphql",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "api",
-                    "auctions",
-                    "graphql"
-                  ]
-                }
-              }
             }
           ],
-          "description": "Bad input, wrong caller and unknown ids.\n- Errors from listing-service come back with HTTP 200 and an `errors` list: `extensions.classification` is BAD_REQUEST, FORBIDDEN, NOT_FOUND or CONFLICT (`ValidationError` when the request doesn't match the schema), and `extensions.fieldErrors` lists invalid fields.\n- A missing or invalid token never reaches listing-service: the Gateway answers 401 itself."
+          "description": "Bad input, wrong caller and unknown ids. GraphQL errors come back with HTTP 200 and an `errors` list (`extensions.classification`: BAD_REQUEST, FORBIDDEN, NOT_FOUND, CONFLICT, or `ValidationError` when the request doesn't match the schema). A missing or invalid token never reaches the service: the Gateway answers 401 itself."
         },
         {
           "name": "3. Short auction (SCHEDULED -> ACTIVE -> ENDED)",
@@ -2138,8 +2232,8 @@
                       "",
                       "pm.test('Starts as SCHEDULED', () => pm.expect(data.status).to.eql('SCHEDULED'));",
                       "pm.environment.set('shortAuctionId', data.id);",
-                      "pm.environment.set('shortStartTime', data.startTime);",
-                      "pm.environment.set('shortEndTime', data.endTime);"
+                      "pm.environment.set('shortAuctionIdStart', data.startTime);",
+                      "pm.environment.set('shortAuctionIdEnd', data.endTime);"
                     ]
                   }
                 }
@@ -2245,7 +2339,7 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "const target = new Date(pm.environment.get('shortStartTime')).getTime() + 2000;",
+                      "const target = new Date(pm.environment.get('shortAuctionIdStart')).getTime() + 2000;",
                       "const wait = Math.max(0, target - Date.now());",
                       "console.log(`Waiting ${wait} ms for the scheduler`);",
                       "setTimeout(() => {}, wait);"
@@ -2261,7 +2355,7 @@
                       "const res = pm.response.json();",
                       "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
                       "const data = res.data.auction;",
-                      "pm.test('Scheduler activated it', () => pm.expect(data.status).to.eql('ACTIVE'));"
+                      "pm.test('Auction is ACTIVE', () => pm.expect(data.status).to.eql('ACTIVE'));"
                     ]
                   }
                 }
@@ -2301,8 +2395,7 @@
                     "auctions",
                     "graphql"
                   ]
-                },
-                "description": "Waits until startTime + 2 s before sending."
+                }
               }
             },
             {
@@ -2421,14 +2514,14 @@
               }
             },
             {
-              "name": "Wait for end -> ENDED",
+              "name": "Wait for end -> ENDED (nobody bid: NO_WINNER)",
               "event": [
                 {
                   "listen": "prerequest",
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "const target = new Date(pm.environment.get('shortEndTime')).getTime() + 2000;",
+                      "const target = new Date(pm.environment.get('shortAuctionIdEnd')).getTime() + 2000;",
                       "const wait = Math.max(0, target - Date.now());",
                       "console.log(`Waiting ${wait} ms for the scheduler`);",
                       "setTimeout(() => {}, wait);"
@@ -2444,8 +2537,8 @@
                       "const res = pm.response.json();",
                       "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
                       "const data = res.data.auction;",
+                      "pm.test('Auction is ENDED', () => pm.expect(data.status).to.eql('ENDED'));",
                       "",
-                      "pm.test('Scheduler closed it', () => pm.expect(data.status).to.eql('ENDED'));",
                       "pm.test('Nobody bid: NO_WINNER, no winner, price unchanged', () => {",
                       "    pm.expect(data.outcome).to.eql('NO_WINNER');",
                       "    pm.expect(data.winnerId).to.be.null;",
@@ -2490,8 +2583,7 @@
                     "auctions",
                     "graphql"
                   ]
-                },
-                "description": "Waits until endTime + 2 s before sending. Nobody bid, so the outcome is NO_WINNER."
+                }
               }
             },
             {
@@ -2610,10 +2702,3753 @@
               }
             }
           ],
-          "description": "Takes about 35 seconds: the waiting requests pause until the scheduler should have acted."
+          "description": "About 35 seconds: the waiting requests pause until the scheduler should have acted."
         }
       ],
-      "description": "listing-service through the API Gateway only: every request goes to {{baseUrl}} (http://localhost:8080) and nothing else. Run the folders in order (Collection Runner, or one by one): `0. Setup` creates the test users and stores their JWTs, which the other requests use.\n\nlisting-service has no REST API: everything is GraphQL, a POST to {{baseUrl}}/api/auctions/graphql (queries and mutations; schema in listing-service/src/main/resources/graphql/auction.graphqls). The only REST calls are the auth-service register/login requests in `0. Setup`."
+      "description": "listing-service GraphQL API: POST {{baseUrl}}/api/auctions/graphql (schema: listing-service/src/main/resources/graphql/auction.graphqls). Needs the Auth folder first."
+    },
+    {
+      "name": "Bidding",
+      "item": [
+        {
+          "name": "Setup: auction that starts in 5 s and lasts 30 s",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const now = Date.now();",
+                  "pm.variables.set('startTime', new Date(now + 5 * 1000).toISOString());",
+                  "pm.variables.set('endTime', new Date(now + 35 * 1000).toISOString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
+                  "const data = res.data.createAuction;",
+                  "",
+                  "pm.test('Starts as SCHEDULED', () => pm.expect(data.status).to.eql('SCHEDULED'));",
+                  "pm.environment.set('bidAuctionId', data.id);",
+                  "pm.environment.set('bidAuctionIdStart', data.startTime);",
+                  "pm.environment.set('bidAuctionIdEnd', data.endTime);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{sellerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation CreateAuction($input: CreateAuctionInput!) {\n  createAuction(input: $input) {\n    id sellerId title description startPrice reservePrice minIncrement startTime endTime status currentPrice winnerId outcome createdAt\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"title\": \"Vintage watch\",\n    \"description\": \"Mechanical, 1970s, works fine\",\n    \"startPrice\": 100,\n    \"reservePrice\": 150,\n    \"minIncrement\": 5,\n    \"startTime\": \"{{startTime}}\",\n    \"endTime\": \"{{endTime}}\"\n  }\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auctions/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auctions",
+                "graphql"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Bid before the auction starts -> CONFLICT",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('One error classified CONFLICT', () => {",
+                  "    pm.expect(res.errors, 'errors').to.have.lengthOf(1);",
+                  "    pm.expect(res.errors[0].extensions.classification).to.eql('CONFLICT');",
+                  "    pm.expect(res.errors[0].message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{buyerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation PlaceBid($input: PlaceBidInput!) {\n  placeBid(input: $input) {\n    id\n    auctionId\n    bidderId\n    amount\n    placedAt\n    status\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"auctionId\": \"{{bidAuctionId}}\",\n    \"amount\": 160\n  }\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/bids/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bids",
+                "graphql"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Highest bid before any bid -> NOT_FOUND",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('One error classified NOT_FOUND', () => {",
+                  "    pm.expect(res.errors, 'errors').to.have.lengthOf(1);",
+                  "    pm.expect(res.errors[0].extensions.classification).to.eql('NOT_FOUND');",
+                  "    pm.expect(res.errors[0].message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{buyerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query HighestBid($auctionId: ID!) {\n  highestBid(auctionId: $auctionId) {\n    bidderId\n    amount\n  }\n}",
+                "variables": "{\n  \"auctionId\": \"{{bidAuctionId}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/bids/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bids",
+                "graphql"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Wait for start -> ACTIVE",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const target = new Date(pm.environment.get('bidAuctionIdStart')).getTime() + 2000;",
+                  "const wait = Math.max(0, target - Date.now());",
+                  "console.log(`Waiting ${wait} ms for the scheduler`);",
+                  "setTimeout(() => {}, wait);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
+                  "const data = res.data.auction;",
+                  "pm.test('Auction is ACTIVE', () => pm.expect(data.status).to.eql('ACTIVE'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{buyerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetAuction($id: ID!) {\n  auction(id: $id) {\n    id sellerId title description startPrice reservePrice minIncrement startTime endTime status currentPrice winnerId outcome createdAt\n  }\n}",
+                "variables": "{\n  \"id\": \"{{bidAuctionId}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auctions/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auctions",
+                "graphql"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Buyer bids 160 -> HIGHEST",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
+                  "const data = res.data.placeBid;",
+                  "",
+                  "pm.test('Bid is HIGHEST and belongs to the buyer', () => {",
+                  "    pm.expect(data.status).to.eql('HIGHEST');",
+                  "    pm.expect(data.amount).to.eql(160);",
+                  "    pm.expect(data.bidderId).to.eql(pm.environment.get('buyerId'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{buyerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation PlaceBid($input: PlaceBidInput!) {\n  placeBid(input: $input) {\n    id\n    auctionId\n    bidderId\n    amount\n    placedAt\n    status\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"auctionId\": \"{{bidAuctionId}}\",\n    \"amount\": 160\n  }\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/bids/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bids",
+                "graphql"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Bid below current + minIncrement (162 < 165) -> BAD_REQUEST",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('One error classified BAD_REQUEST', () => {",
+                  "    pm.expect(res.errors, 'errors').to.have.lengthOf(1);",
+                  "    pm.expect(res.errors[0].extensions.classification).to.eql('BAD_REQUEST');",
+                  "    pm.expect(res.errors[0].message).to.be.a('string').and.not.empty;",
+                  "});",
+                  "pm.test('Message names the minimum', () => pm.expect(res.errors[0].message).to.include('165'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{buyer2Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation PlaceBid($input: PlaceBidInput!) {\n  placeBid(input: $input) {\n    id\n    auctionId\n    bidderId\n    amount\n    placedAt\n    status\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"auctionId\": \"{{bidAuctionId}}\",\n    \"amount\": 162\n  }\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/bids/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bids",
+                "graphql"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Second buyer bids 180 -> HIGHEST",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
+                  "const data = res.data.placeBid;",
+                  "pm.test('Bid is HIGHEST', () => pm.expect(data.status).to.eql('HIGHEST'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{buyer2Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation PlaceBid($input: PlaceBidInput!) {\n  placeBid(input: $input) {\n    id\n    auctionId\n    bidderId\n    amount\n    placedAt\n    status\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"auctionId\": \"{{bidAuctionId}}\",\n    \"amount\": 180\n  }\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/bids/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bids",
+                "graphql"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Highest bid is the second buyer's 180",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
+                  "const data = res.data.highestBid;",
+                  "",
+                  "pm.test('Second buyer, 180', () => {",
+                  "    pm.expect(data.bidderId).to.eql(pm.environment.get('buyer2Id'));",
+                  "    pm.expect(data.amount).to.eql(180);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{buyerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query HighestBid($auctionId: ID!) {\n  highestBid(auctionId: $auctionId) {\n    bidderId\n    amount\n  }\n}",
+                "variables": "{\n  \"auctionId\": \"{{bidAuctionId}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/bids/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bids",
+                "graphql"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Listing shows the new current price (from bid.placed)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// listing-service updates currentPrice from the bid.placed Kafka event",
+                  "setTimeout(() => {}, 2000);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
+                  "const data = res.data.auction;",
+                  "pm.test('currentPrice is 180', () => pm.expect(data.currentPrice).to.eql(180));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{buyerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetAuction($id: ID!) {\n  auction(id: $id) {\n    id sellerId title description startPrice reservePrice minIncrement startTime endTime status currentPrice winnerId outcome createdAt\n  }\n}",
+                "variables": "{\n  \"id\": \"{{bidAuctionId}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auctions/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auctions",
+                "graphql"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Seller bids -> FORBIDDEN (buyers only)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('One error classified FORBIDDEN', () => {",
+                  "    pm.expect(res.errors, 'errors').to.have.lengthOf(1);",
+                  "    pm.expect(res.errors[0].extensions.classification).to.eql('FORBIDDEN');",
+                  "    pm.expect(res.errors[0].message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{sellerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation PlaceBid($input: PlaceBidInput!) {\n  placeBid(input: $input) {\n    id\n    auctionId\n    bidderId\n    amount\n    placedAt\n    status\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"auctionId\": \"{{bidAuctionId}}\",\n    \"amount\": 300\n  }\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/bids/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bids",
+                "graphql"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Invalid amount -> BAD_REQUEST",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('One error classified BAD_REQUEST', () => {",
+                  "    pm.expect(res.errors, 'errors').to.have.lengthOf(1);",
+                  "    pm.expect(res.errors[0].extensions.classification).to.eql('BAD_REQUEST');",
+                  "    pm.expect(res.errors[0].message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{buyerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation PlaceBid($input: PlaceBidInput!) {\n  placeBid(input: $input) {\n    id\n    auctionId\n    bidderId\n    amount\n    placedAt\n    status\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"auctionId\": \"{{bidAuctionId}}\",\n    \"amount\": -5\n  }\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/bids/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bids",
+                "graphql"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Bid on an unknown auction -> NOT_FOUND",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('One error classified NOT_FOUND', () => {",
+                  "    pm.expect(res.errors, 'errors').to.have.lengthOf(1);",
+                  "    pm.expect(res.errors[0].extensions.classification).to.eql('NOT_FOUND');",
+                  "    pm.expect(res.errors[0].message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{buyerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation PlaceBid($input: PlaceBidInput!) {\n  placeBid(input: $input) {\n    id\n    auctionId\n    bidderId\n    amount\n    placedAt\n    status\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"auctionId\": \"999999999\",\n    \"amount\": 500\n  }\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/bids/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bids",
+                "graphql"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Bid without a token -> 401 from the Gateway",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Gateway answers 401 Unauthorized (no or invalid JWT)', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation PlaceBid($input: PlaceBidInput!) {\n  placeBid(input: $input) {\n    id\n    auctionId\n    bidderId\n    amount\n    placedAt\n    status\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"auctionId\": \"{{bidAuctionId}}\",\n    \"amount\": 500\n  }\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/bids/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bids",
+                "graphql"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Wait for end -> ENDED, SOLD to the second buyer",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const target = new Date(pm.environment.get('bidAuctionIdEnd')).getTime() + 2000;",
+                  "const wait = Math.max(0, target - Date.now());",
+                  "console.log(`Waiting ${wait} ms for the scheduler`);",
+                  "setTimeout(() => {}, wait);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
+                  "const data = res.data.auction;",
+                  "pm.test('Auction is ENDED', () => pm.expect(data.status).to.eql('ENDED'));",
+                  "",
+                  "pm.test('SOLD to the second buyer for 180', () => {",
+                  "    pm.expect(data.outcome).to.eql('SOLD');",
+                  "    pm.expect(data.winnerId).to.eql(pm.environment.get('buyer2Id'));",
+                  "    pm.expect(data.currentPrice).to.eql(180);",
+                  "});",
+                  "pm.environment.set('soldAuctionId', data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{buyerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetAuction($id: ID!) {\n  auction(id: $id) {\n    id sellerId title description startPrice reservePrice minIncrement startTime endTime status currentPrice winnerId outcome createdAt\n  }\n}",
+                "variables": "{\n  \"id\": \"{{bidAuctionId}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auctions/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auctions",
+                "graphql"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Bid after the auction closed -> CONFLICT",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('One error classified CONFLICT', () => {",
+                  "    pm.expect(res.errors, 'errors').to.have.lengthOf(1);",
+                  "    pm.expect(res.errors[0].extensions.classification).to.eql('CONFLICT');",
+                  "    pm.expect(res.errors[0].message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{buyerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation PlaceBid($input: PlaceBidInput!) {\n  placeBid(input: $input) {\n    id\n    auctionId\n    bidderId\n    amount\n    placedAt\n    status\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"auctionId\": \"{{bidAuctionId}}\",\n    \"amount\": 500\n  }\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/bids/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bids",
+                "graphql"
+              ]
+            }
+          }
+        }
+      ],
+      "description": "bidding-service GraphQL API: POST {{baseUrl}}/api/bids/graphql. Creates its own auction, two buyers bid, and it ends SOLD to the second buyer (stored as {{soldAuctionId}}, used by Notifications and Payments). About 40 seconds."
+    },
+    {
+      "name": "Notifications",
+      "item": [
+        {
+          "name": "Outbid buyer has an OUTBID notification",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Kafka events are processed asynchronously: give them a moment",
+                  "setTimeout(() => {}, 3000);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
+                  "const data = res.data.myNotifications;",
+                  "",
+                  "const forAuction = data.filter(n => n.auctionId === String(pm.environment.get('soldAuctionId')));",
+                  "const types = forAuction.map(n => n.type);",
+                  "pm.test('Has a OUTBID notification for the auction', () => pm.expect(types).to.include('OUTBID'));",
+                  "const n = forAuction.find(n => n.type === 'OUTBID');",
+                  "if (n) pm.environment.set('notificationId', n.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{buyerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query MyNotifications($unreadOnly: Boolean, $limit: Int) {\n  myNotifications(unreadOnly: $unreadOnly, limit: $limit) {\n    id\n    type\n    auctionId\n    message\n    read\n    createdAt\n  }\n}",
+                "variables": "{\n  \"limit\": 100\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications",
+                "graphql"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Winner has AUCTION_WON and PAYMENT_PENDING",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
+                  "const data = res.data.myNotifications;",
+                  "",
+                  "const forAuction = data.filter(n => n.auctionId === String(pm.environment.get('soldAuctionId')));",
+                  "const types = forAuction.map(n => n.type);",
+                  "pm.test('Has a AUCTION_WON notification for the auction', () => pm.expect(types).to.include('AUCTION_WON'));",
+                  "pm.test('Has a PAYMENT_PENDING notification for the auction', () => pm.expect(types).to.include('PAYMENT_PENDING'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{buyer2Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query MyNotifications($unreadOnly: Boolean, $limit: Int) {\n  myNotifications(unreadOnly: $unreadOnly, limit: $limit) {\n    id\n    type\n    auctionId\n    message\n    read\n    createdAt\n  }\n}",
+                "variables": "{\n  \"limit\": 100\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications",
+                "graphql"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Seller has AUCTION_STARTED, NEW_BID and AUCTION_SOLD",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
+                  "const data = res.data.myNotifications;",
+                  "",
+                  "const forAuction = data.filter(n => n.auctionId === String(pm.environment.get('soldAuctionId')));",
+                  "const types = forAuction.map(n => n.type);",
+                  "pm.test('Has a AUCTION_STARTED notification for the auction', () => pm.expect(types).to.include('AUCTION_STARTED'));",
+                  "pm.test('Has a NEW_BID notification for the auction', () => pm.expect(types).to.include('NEW_BID'));",
+                  "pm.test('Has a AUCTION_SOLD notification for the auction', () => pm.expect(types).to.include('AUCTION_SOLD'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{sellerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query MyNotifications($unreadOnly: Boolean, $limit: Int) {\n  myNotifications(unreadOnly: $unreadOnly, limit: $limit) {\n    id\n    type\n    auctionId\n    message\n    read\n    createdAt\n  }\n}",
+                "variables": "{\n  \"limit\": 100\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications",
+                "graphql"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Unread count of the outbid buyer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
+                  "const data = res.data.unreadCount;",
+                  "pm.test('At least one unread', () => pm.expect(data).to.be.at.least(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{buyerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query UnreadCount {\n  unreadCount\n}",
+                "variables": "{}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications",
+                "graphql"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Another user cannot mark it read -> NOT_FOUND",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('One error classified NOT_FOUND', () => {",
+                  "    pm.expect(res.errors, 'errors').to.have.lengthOf(1);",
+                  "    pm.expect(res.errors[0].extensions.classification).to.eql('NOT_FOUND');",
+                  "    pm.expect(res.errors[0].message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{buyer2Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation MarkNotificationRead($id: ID!) {\n  markNotificationRead(id: $id) {\n    id\n    read\n  }\n}",
+                "variables": "{\n  \"id\": \"{{notificationId}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications",
+                "graphql"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Mark the OUTBID notification read",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
+                  "const data = res.data.markNotificationRead;",
+                  "",
+                  "pm.test('It is now read', () => {",
+                  "    pm.expect(data.id).to.eql(pm.environment.get('notificationId'));",
+                  "    pm.expect(data.read).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{buyerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation MarkNotificationRead($id: ID!) {\n  markNotificationRead(id: $id) {\n    id\n    read\n  }\n}",
+                "variables": "{\n  \"id\": \"{{notificationId}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications",
+                "graphql"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Unread-only list no longer contains it",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
+                  "const data = res.data.myNotifications;",
+                  "",
+                  "pm.test('Not in the unread list', () => {",
+                  "    pm.expect(data.map(n => n.id)).to.not.include(pm.environment.get('notificationId'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{buyerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query MyNotifications($unreadOnly: Boolean, $limit: Int) {\n  myNotifications(unreadOnly: $unreadOnly, limit: $limit) {\n    id\n    type\n    auctionId\n    message\n    read\n    createdAt\n  }\n}",
+                "variables": "{\n  \"unreadOnly\": true\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications",
+                "graphql"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Mark all read",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
+                  "const data = res.data.markAllNotificationsRead;",
+                  "pm.test('Returns a count', () => pm.expect(data).to.be.a('number'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{buyerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation MarkAllNotificationsRead {\n  markAllNotificationsRead\n}",
+                "variables": "{}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications",
+                "graphql"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Unread count is now 0",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
+                  "const data = res.data.unreadCount;",
+                  "pm.test('0 unread', () => pm.expect(data).to.eql(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{buyerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query UnreadCount {\n  unreadCount\n}",
+                "variables": "{}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications",
+                "graphql"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Notifications without a token -> 401 from the Gateway",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Gateway answers 401 Unauthorized (no or invalid JWT)', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query MyNotifications($unreadOnly: Boolean, $limit: Int) {\n  myNotifications(unreadOnly: $unreadOnly, limit: $limit) {\n    id\n    type\n    auctionId\n    message\n    read\n    createdAt\n  }\n}",
+                "variables": "{}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications",
+                "graphql"
+              ]
+            }
+          }
+        }
+      ],
+      "description": "notification-service GraphQL API: POST {{baseUrl}}/api/notifications/graphql. Each user only sees their own notifications (the JWT decides who). Run after the Bidding folder: it checks the notifications that the sold auction {{soldAuctionId}} produced through Kafka."
+    },
+    {
+      "name": "Payments",
+      "item": [
+        {
+          "name": "Winner sees the PENDING payment",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
+                  "const data = res.data.payment;",
+                  "",
+                  "pm.test('PENDING, 180, winner pays the seller', () => {",
+                  "    pm.expect(data.status).to.eql('PENDING');",
+                  "    pm.expect(data.amount).to.eql(180);",
+                  "    pm.expect(data.payerId).to.eql(pm.environment.get('buyer2Id'));",
+                  "    pm.expect(data.sellerId).to.eql(pm.environment.get('sellerId'));",
+                  "});",
+                  "pm.test('Provider is simulated or Stripe test mode', () => pm.expect(data.provider).to.be.oneOf(['SIMULATED', 'STRIPE']));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{buyer2Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Payment($auctionId: ID!) {\n  payment(auctionId: $auctionId) {\n    id\n    auctionId\n    payerId\n    sellerId\n    amount\n    currency\n    status\n    provider\n    providerRef\n    failureReason\n  }\n}",
+                "variables": "{\n  \"auctionId\": \"{{soldAuctionId}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/payments/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "payments",
+                "graphql"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Seller sees it too",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
+                  "const data = res.data.payment;",
+                  "pm.test('Same auction', () => pm.expect(data.auctionId).to.eql(pm.environment.get('soldAuctionId')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{sellerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Payment($auctionId: ID!) {\n  payment(auctionId: $auctionId) {\n    id\n    auctionId\n    payerId\n    sellerId\n    amount\n    currency\n    status\n    provider\n    providerRef\n    failureReason\n  }\n}",
+                "variables": "{\n  \"auctionId\": \"{{soldAuctionId}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/payments/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "payments",
+                "graphql"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Admin sees it too",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
+                  "const data = res.data.payment;",
+                  "pm.test('Same auction', () => pm.expect(data.auctionId).to.eql(pm.environment.get('soldAuctionId')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Payment($auctionId: ID!) {\n  payment(auctionId: $auctionId) {\n    id\n    auctionId\n    payerId\n    sellerId\n    amount\n    currency\n    status\n    provider\n    providerRef\n    failureReason\n  }\n}",
+                "variables": "{\n  \"auctionId\": \"{{soldAuctionId}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/payments/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "payments",
+                "graphql"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Someone else cannot see it -> NOT_FOUND",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('One error classified NOT_FOUND', () => {",
+                  "    pm.expect(res.errors, 'errors').to.have.lengthOf(1);",
+                  "    pm.expect(res.errors[0].extensions.classification).to.eql('NOT_FOUND');",
+                  "    pm.expect(res.errors[0].message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{buyerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Payment($auctionId: ID!) {\n  payment(auctionId: $auctionId) {\n    id\n    auctionId\n    payerId\n    sellerId\n    amount\n    currency\n    status\n    provider\n    providerRef\n    failureReason\n  }\n}",
+                "variables": "{\n  \"auctionId\": \"{{soldAuctionId}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/payments/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "payments",
+                "graphql"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Someone else cannot pay -> FORBIDDEN",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('One error classified FORBIDDEN', () => {",
+                  "    pm.expect(res.errors, 'errors').to.have.lengthOf(1);",
+                  "    pm.expect(res.errors[0].extensions.classification).to.eql('FORBIDDEN');",
+                  "    pm.expect(res.errors[0].message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{buyerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation PayForAuction($auctionId: ID!, $simulateDecline: Boolean) {\n  payForAuction(auctionId: $auctionId, simulateDecline: $simulateDecline) {\n    id\n    auctionId\n    status\n    amount\n    providerRef\n    failureReason\n  }\n}",
+                "variables": "{\n  \"auctionId\": \"{{soldAuctionId}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/payments/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "payments",
+                "graphql"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Winner pays with a declined card -> FAILED",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
+                  "const data = res.data.payForAuction;",
+                  "",
+                  "pm.test('FAILED with a reason', () => {",
+                  "    pm.expect(data.status).to.eql('FAILED');",
+                  "    pm.expect(data.failureReason).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{buyer2Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation PayForAuction($auctionId: ID!, $simulateDecline: Boolean) {\n  payForAuction(auctionId: $auctionId, simulateDecline: $simulateDecline) {\n    id\n    auctionId\n    status\n    amount\n    providerRef\n    failureReason\n  }\n}",
+                "variables": "{\n  \"auctionId\": \"{{soldAuctionId}}\",\n  \"simulateDecline\": true\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/payments/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "payments",
+                "graphql"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Winner pays again -> COMPLETED",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
+                  "const data = res.data.payForAuction;",
+                  "",
+                  "pm.test('COMPLETED', () => {",
+                  "    pm.expect(data.status).to.eql('COMPLETED');",
+                  "    pm.expect(data.providerRef).to.be.a('string').and.not.empty;",
+                  "    pm.expect(data.failureReason).to.be.null;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{buyer2Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation PayForAuction($auctionId: ID!, $simulateDecline: Boolean) {\n  payForAuction(auctionId: $auctionId, simulateDecline: $simulateDecline) {\n    id\n    auctionId\n    status\n    amount\n    providerRef\n    failureReason\n  }\n}",
+                "variables": "{\n  \"auctionId\": \"{{soldAuctionId}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/payments/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "payments",
+                "graphql"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Paying twice -> CONFLICT",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('One error classified CONFLICT', () => {",
+                  "    pm.expect(res.errors, 'errors').to.have.lengthOf(1);",
+                  "    pm.expect(res.errors[0].extensions.classification).to.eql('CONFLICT');",
+                  "    pm.expect(res.errors[0].message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{buyer2Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation PayForAuction($auctionId: ID!, $simulateDecline: Boolean) {\n  payForAuction(auctionId: $auctionId, simulateDecline: $simulateDecline) {\n    id\n    auctionId\n    status\n    amount\n    providerRef\n    failureReason\n  }\n}",
+                "variables": "{\n  \"auctionId\": \"{{soldAuctionId}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/payments/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "payments",
+                "graphql"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Winner's payments contain it",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
+                  "const data = res.data.myPayments;",
+                  "",
+                  "const p = data.find(p => p.auctionId === pm.environment.get('soldAuctionId'));",
+                  "pm.test('Listed as COMPLETED', () => pm.expect(p && p.status).to.eql('COMPLETED'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{buyer2Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query MyPayments {\n  myPayments {\n    id\n    auctionId\n    status\n    amount\n  }\n}",
+                "variables": "{}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/payments/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "payments",
+                "graphql"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Seller's payments contain it",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
+                  "const data = res.data.myPayments;",
+                  "",
+                  "pm.test('Listed', () => pm.expect(data.map(p => p.auctionId)).to.include(pm.environment.get('soldAuctionId')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{sellerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query MyPayments {\n  myPayments {\n    id\n    auctionId\n    status\n    amount\n  }\n}",
+                "variables": "{}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/payments/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "payments",
+                "graphql"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Seller is notified: PAYMENT_COMPLETED",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Kafka events are processed asynchronously: give them a moment",
+                  "setTimeout(() => {}, 3000);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
+                  "const data = res.data.myNotifications;",
+                  "",
+                  "const forAuction = data.filter(n => n.auctionId === String(pm.environment.get('soldAuctionId')));",
+                  "const types = forAuction.map(n => n.type);",
+                  "pm.test('Has a PAYMENT_COMPLETED notification for the auction', () => pm.expect(types).to.include('PAYMENT_COMPLETED'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{sellerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query MyNotifications($unreadOnly: Boolean, $limit: Int) {\n  myNotifications(unreadOnly: $unreadOnly, limit: $limit) {\n    id\n    type\n    auctionId\n    message\n    read\n    createdAt\n  }\n}",
+                "variables": "{\n  \"limit\": 100\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications",
+                "graphql"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Payment of an unknown auction -> NOT_FOUND",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('One error classified NOT_FOUND', () => {",
+                  "    pm.expect(res.errors, 'errors').to.have.lengthOf(1);",
+                  "    pm.expect(res.errors[0].extensions.classification).to.eql('NOT_FOUND');",
+                  "    pm.expect(res.errors[0].message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{buyer2Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Payment($auctionId: ID!) {\n  payment(auctionId: $auctionId) {\n    id\n    auctionId\n    payerId\n    sellerId\n    amount\n    currency\n    status\n    provider\n    providerRef\n    failureReason\n  }\n}",
+                "variables": "{\n  \"auctionId\": \"999999999\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/payments/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "payments",
+                "graphql"
+              ]
+            }
+          }
+        }
+      ],
+      "description": "payment-service GraphQL API: POST {{baseUrl}}/api/payments/graphql. Run after the Bidding folder: the sold auction {{soldAuctionId}} has a PENDING payment for the winner. Without a Stripe key in `.env` payments are simulated; `simulateDecline: true` shows the failure path. The Stripe webhook (POST /api/payments/stripe/webhook) is called by Stripe, not from Postman."
+    },
+    {
+      "name": "Admin",
+      "item": [
+        {
+          "name": "Setup: auction that starts in 3 s",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const now = Date.now();",
+                  "pm.variables.set('startTime', new Date(now + 3 * 1000).toISOString());",
+                  "pm.variables.set('endTime', new Date(now + 600 * 1000).toISOString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
+                  "const data = res.data.createAuction;",
+                  "",
+                  "pm.test('Starts as SCHEDULED', () => pm.expect(data.status).to.eql('SCHEDULED'));",
+                  "pm.environment.set('adminAuctionId', data.id);",
+                  "pm.environment.set('adminAuctionIdStart', data.startTime);",
+                  "pm.environment.set('adminAuctionIdEnd', data.endTime);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{sellerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation CreateAuction($input: CreateAuctionInput!) {\n  createAuction(input: $input) {\n    id sellerId title description startPrice reservePrice minIncrement startTime endTime status currentPrice winnerId outcome createdAt\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"title\": \"Vintage watch\",\n    \"description\": \"Mechanical, 1970s, works fine\",\n    \"startPrice\": 100,\n    \"reservePrice\": 150,\n    \"minIncrement\": 5,\n    \"startTime\": \"{{startTime}}\",\n    \"endTime\": \"{{endTime}}\"\n  }\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auctions/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auctions",
+                "graphql"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Wait for start -> ACTIVE",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const target = new Date(pm.environment.get('adminAuctionIdStart')).getTime() + 2000;",
+                  "const wait = Math.max(0, target - Date.now());",
+                  "console.log(`Waiting ${wait} ms for the scheduler`);",
+                  "setTimeout(() => {}, wait);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
+                  "const data = res.data.auction;",
+                  "pm.test('Auction is ACTIVE', () => pm.expect(data.status).to.eql('ACTIVE'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{buyerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetAuction($id: ID!) {\n  auction(id: $id) {\n    id sellerId title description startPrice reservePrice minIncrement startTime endTime status currentPrice winnerId outcome createdAt\n  }\n}",
+                "variables": "{\n  \"id\": \"{{adminAuctionId}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auctions/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auctions",
+                "graphql"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Seller cannot cancel it while ACTIVE -> FORBIDDEN",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('One error classified FORBIDDEN', () => {",
+                  "    pm.expect(res.errors, 'errors').to.have.lengthOf(1);",
+                  "    pm.expect(res.errors[0].extensions.classification).to.eql('FORBIDDEN');",
+                  "    pm.expect(res.errors[0].message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{sellerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation CancelAuction($id: ID!) {\n  cancelAuction(id: $id) {\n    id\n    status\n  }\n}",
+                "variables": "{\n  \"id\": \"{{adminAuctionId}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auctions/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auctions",
+                "graphql"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Admin cancels the ACTIVE auction -> CANCELLED",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
+                  "const data = res.data.cancelAuction;",
+                  "pm.test('Auction is CANCELLED', () => pm.expect(data.status).to.eql('CANCELLED'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation CancelAuction($id: ID!) {\n  cancelAuction(id: $id) {\n    id\n    status\n  }\n}",
+                "variables": "{\n  \"id\": \"{{adminAuctionId}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auctions/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auctions",
+                "graphql"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Admin cancels an unknown auction -> NOT_FOUND",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('One error classified NOT_FOUND', () => {",
+                  "    pm.expect(res.errors, 'errors').to.have.lengthOf(1);",
+                  "    pm.expect(res.errors[0].extensions.classification).to.eql('NOT_FOUND');",
+                  "    pm.expect(res.errors[0].message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation CancelAuction($id: ID!) {\n  cancelAuction(id: $id) {\n    id\n    status\n  }\n}",
+                "variables": "{\n  \"id\": \"999999999\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auctions/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auctions",
+                "graphql"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Admin cannot bid -> FORBIDDEN (buyers only)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('One error classified FORBIDDEN', () => {",
+                  "    pm.expect(res.errors, 'errors').to.have.lengthOf(1);",
+                  "    pm.expect(res.errors[0].extensions.classification).to.eql('FORBIDDEN');",
+                  "    pm.expect(res.errors[0].message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation PlaceBid($input: PlaceBidInput!) {\n  placeBid(input: $input) {\n    id\n    auctionId\n    bidderId\n    amount\n    placedAt\n    status\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"auctionId\": \"{{adminAuctionId}}\",\n    \"amount\": 500\n  }\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/bids/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bids",
+                "graphql"
+              ]
+            }
+          }
+        }
+      ],
+      "description": "What only the ADMIN may do (needs the Auth folder, which logs in the admin from `.env`)."
+    },
+    {
+      "name": "Flux complet",
+      "item": [
+        {
+          "name": "Register seller (SELLER)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// New users on every run, so the whole story starts from zero",
+                  "pm.environment.set('runId', String(Date.now()));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201 Created', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"flux_fluxseller_{{runId}}\",\n  \"email\": \"flux_fluxseller_{{runId}}@example.com\",\n  \"password\": \"{{testPassword}}\",\n  \"role\": \"SELLER\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Login seller",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const token = pm.response.json().token;",
+                  "",
+                  "// The JWT payload holds user_id and role; the Gateway turns them into X-User-Id / X-User-Role",
+                  "function claims(token) {",
+                  "    const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');",
+                  "    return JSON.parse(atob(payload + '='.repeat((4 - payload.length % 4) % 4)));",
+                  "}",
+                  "",
+                  "pm.test('Token is for a SELLER', () => pm.expect(claims(token).role).to.eql('SELLER'));",
+                  "pm.environment.set('fluxSellerToken', token);",
+                  "pm.environment.set('fluxSellerId', String(claims(token).user_id));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"flux_fluxseller_{{runId}}\",\n  \"password\": \"{{testPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Seller creates an auction (starts in 8 s, lasts 30 s)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const now = Date.now();",
+                  "pm.variables.set('startTime', new Date(now + 8 * 1000).toISOString());",
+                  "pm.variables.set('endTime', new Date(now + 38 * 1000).toISOString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
+                  "const data = res.data.createAuction;",
+                  "",
+                  "pm.test('Starts as SCHEDULED', () => pm.expect(data.status).to.eql('SCHEDULED'));",
+                  "pm.environment.set('fluxAuctionId', data.id);",
+                  "pm.environment.set('fluxAuctionIdStart', data.startTime);",
+                  "pm.environment.set('fluxAuctionIdEnd', data.endTime);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{fluxSellerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation CreateAuction($input: CreateAuctionInput!) {\n  createAuction(input: $input) {\n    id sellerId title description startPrice reservePrice minIncrement startTime endTime status currentPrice winnerId outcome createdAt\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"title\": \"Vintage watch\",\n    \"description\": \"Mechanical, 1970s, works fine\",\n    \"startPrice\": 100,\n    \"reservePrice\": 150,\n    \"minIncrement\": 5,\n    \"startTime\": \"{{startTime}}\",\n    \"endTime\": \"{{endTime}}\"\n  }\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auctions/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auctions",
+                "graphql"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Register buyer 1 (BUYER)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201 Created', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"flux_fluxbuyer1_{{runId}}\",\n  \"email\": \"flux_fluxbuyer1_{{runId}}@example.com\",\n  \"password\": \"{{testPassword}}\",\n  \"role\": \"BUYER\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Register buyer 2 (BUYER)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201 Created', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"flux_fluxbuyer2_{{runId}}\",\n  \"email\": \"flux_fluxbuyer2_{{runId}}@example.com\",\n  \"password\": \"{{testPassword}}\",\n  \"role\": \"BUYER\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Login buyer 1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const token = pm.response.json().token;",
+                  "",
+                  "// The JWT payload holds user_id and role; the Gateway turns them into X-User-Id / X-User-Role",
+                  "function claims(token) {",
+                  "    const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');",
+                  "    return JSON.parse(atob(payload + '='.repeat((4 - payload.length % 4) % 4)));",
+                  "}",
+                  "",
+                  "pm.test('Token is for a BUYER', () => pm.expect(claims(token).role).to.eql('BUYER'));",
+                  "pm.environment.set('fluxBuyer1Token', token);",
+                  "pm.environment.set('fluxBuyer1Id', String(claims(token).user_id));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"flux_fluxbuyer1_{{runId}}\",\n  \"password\": \"{{testPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Login buyer 2",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const token = pm.response.json().token;",
+                  "",
+                  "// The JWT payload holds user_id and role; the Gateway turns them into X-User-Id / X-User-Role",
+                  "function claims(token) {",
+                  "    const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');",
+                  "    return JSON.parse(atob(payload + '='.repeat((4 - payload.length % 4) % 4)));",
+                  "}",
+                  "",
+                  "pm.test('Token is for a BUYER', () => pm.expect(claims(token).role).to.eql('BUYER'));",
+                  "pm.environment.set('fluxBuyer2Token', token);",
+                  "pm.environment.set('fluxBuyer2Id', String(claims(token).user_id));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"flux_fluxbuyer2_{{runId}}\",\n  \"password\": \"{{testPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Wait until the auction is ACTIVE",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const target = new Date(pm.environment.get('fluxAuctionIdStart')).getTime() + 2000;",
+                  "const wait = Math.max(0, target - Date.now());",
+                  "console.log(`Waiting ${wait} ms for the scheduler`);",
+                  "setTimeout(() => {}, wait);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
+                  "const data = res.data.auction;",
+                  "pm.test('Auction is ACTIVE', () => pm.expect(data.status).to.eql('ACTIVE'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{fluxBuyer1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetAuction($id: ID!) {\n  auction(id: $id) {\n    id sellerId title description startPrice reservePrice minIncrement startTime endTime status currentPrice winnerId outcome createdAt\n  }\n}",
+                "variables": "{\n  \"id\": \"{{fluxAuctionId}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auctions/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auctions",
+                "graphql"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Buyer 1 bids 120 -> HIGHEST",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
+                  "const data = res.data.placeBid;",
+                  "pm.test('HIGHEST', () => pm.expect(data.status).to.eql('HIGHEST'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{fluxBuyer1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation PlaceBid($input: PlaceBidInput!) {\n  placeBid(input: $input) {\n    id\n    auctionId\n    bidderId\n    amount\n    placedAt\n    status\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"auctionId\": \"{{fluxAuctionId}}\",\n    \"amount\": 120\n  }\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/bids/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bids",
+                "graphql"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Buyer 2 bids 150 -> HIGHEST",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
+                  "const data = res.data.placeBid;",
+                  "pm.test('HIGHEST', () => pm.expect(data.status).to.eql('HIGHEST'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{fluxBuyer2Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation PlaceBid($input: PlaceBidInput!) {\n  placeBid(input: $input) {\n    id\n    auctionId\n    bidderId\n    amount\n    placedAt\n    status\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"auctionId\": \"{{fluxAuctionId}}\",\n    \"amount\": 150\n  }\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/bids/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bids",
+                "graphql"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Buyer 1 bids less than the current bid -> BAD_REQUEST",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('One error classified BAD_REQUEST', () => {",
+                  "    pm.expect(res.errors, 'errors').to.have.lengthOf(1);",
+                  "    pm.expect(res.errors[0].extensions.classification).to.eql('BAD_REQUEST');",
+                  "    pm.expect(res.errors[0].message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{fluxBuyer1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation PlaceBid($input: PlaceBidInput!) {\n  placeBid(input: $input) {\n    id\n    auctionId\n    bidderId\n    amount\n    placedAt\n    status\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"auctionId\": \"{{fluxAuctionId}}\",\n    \"amount\": 130\n  }\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/bids/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bids",
+                "graphql"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Buyer 1 is notified: OUTBID",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Kafka events are processed asynchronously: give them a moment",
+                  "setTimeout(() => {}, 3000);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
+                  "const data = res.data.myNotifications;",
+                  "",
+                  "const forAuction = data.filter(n => n.auctionId === String(pm.environment.get('fluxAuctionId')));",
+                  "const types = forAuction.map(n => n.type);",
+                  "pm.test('Has a OUTBID notification for the auction', () => pm.expect(types).to.include('OUTBID'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{fluxBuyer1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query MyNotifications($unreadOnly: Boolean, $limit: Int) {\n  myNotifications(unreadOnly: $unreadOnly, limit: $limit) {\n    id\n    type\n    auctionId\n    message\n    read\n    createdAt\n  }\n}",
+                "variables": "{}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications",
+                "graphql"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Seller tries to bid -> FORBIDDEN (only buyers bid)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('One error classified FORBIDDEN', () => {",
+                  "    pm.expect(res.errors, 'errors').to.have.lengthOf(1);",
+                  "    pm.expect(res.errors[0].extensions.classification).to.eql('FORBIDDEN');",
+                  "    pm.expect(res.errors[0].message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{fluxSellerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation PlaceBid($input: PlaceBidInput!) {\n  placeBid(input: $input) {\n    id\n    auctionId\n    bidderId\n    amount\n    placedAt\n    status\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"auctionId\": \"{{fluxAuctionId}}\",\n    \"amount\": 400\n  }\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/bids/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bids",
+                "graphql"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Bid without a token -> 401 from the Gateway",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Gateway answers 401 Unauthorized (no or invalid JWT)', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation PlaceBid($input: PlaceBidInput!) {\n  placeBid(input: $input) {\n    id\n    auctionId\n    bidderId\n    amount\n    placedAt\n    status\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"auctionId\": \"{{fluxAuctionId}}\",\n    \"amount\": 400\n  }\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/bids/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bids",
+                "graphql"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Wait until the auction ENDS: SOLD to buyer 2 for 150",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const target = new Date(pm.environment.get('fluxAuctionIdEnd')).getTime() + 2000;",
+                  "const wait = Math.max(0, target - Date.now());",
+                  "console.log(`Waiting ${wait} ms for the scheduler`);",
+                  "setTimeout(() => {}, wait);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
+                  "const data = res.data.auction;",
+                  "pm.test('Auction is ENDED', () => pm.expect(data.status).to.eql('ENDED'));",
+                  "",
+                  "pm.test('SOLD to buyer 2 for 150', () => {",
+                  "    pm.expect(data.outcome).to.eql('SOLD');",
+                  "    pm.expect(data.winnerId).to.eql(pm.environment.get('fluxBuyer2Id'));",
+                  "    pm.expect(data.currentPrice).to.eql(150);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{fluxBuyer1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetAuction($id: ID!) {\n  auction(id: $id) {\n    id sellerId title description startPrice reservePrice minIncrement startTime endTime status currentPrice winnerId outcome createdAt\n  }\n}",
+                "variables": "{\n  \"id\": \"{{fluxAuctionId}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auctions/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auctions",
+                "graphql"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Bid after the auction closed -> CONFLICT",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('One error classified CONFLICT', () => {",
+                  "    pm.expect(res.errors, 'errors').to.have.lengthOf(1);",
+                  "    pm.expect(res.errors[0].extensions.classification).to.eql('CONFLICT');",
+                  "    pm.expect(res.errors[0].message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{fluxBuyer1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation PlaceBid($input: PlaceBidInput!) {\n  placeBid(input: $input) {\n    id\n    auctionId\n    bidderId\n    amount\n    placedAt\n    status\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"auctionId\": \"{{fluxAuctionId}}\",\n    \"amount\": 400\n  }\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/bids/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bids",
+                "graphql"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Winner has a PENDING payment",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Kafka events are processed asynchronously: give them a moment",
+                  "setTimeout(() => {}, 3000);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
+                  "const data = res.data.payment;",
+                  "",
+                  "pm.test('PENDING, 150', () => {",
+                  "    pm.expect(data.status).to.eql('PENDING');",
+                  "    pm.expect(data.amount).to.eql(150);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{fluxBuyer2Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Payment($auctionId: ID!) {\n  payment(auctionId: $auctionId) {\n    id\n    auctionId\n    payerId\n    sellerId\n    amount\n    currency\n    status\n    provider\n    providerRef\n    failureReason\n  }\n}",
+                "variables": "{\n  \"auctionId\": \"{{fluxAuctionId}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/payments/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "payments",
+                "graphql"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Winner pays -> COMPLETED",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
+                  "const data = res.data.payForAuction;",
+                  "pm.test('COMPLETED', () => pm.expect(data.status).to.eql('COMPLETED'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{fluxBuyer2Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation PayForAuction($auctionId: ID!, $simulateDecline: Boolean) {\n  payForAuction(auctionId: $auctionId, simulateDecline: $simulateDecline) {\n    id\n    auctionId\n    status\n    amount\n    providerRef\n    failureReason\n  }\n}",
+                "variables": "{\n  \"auctionId\": \"{{fluxAuctionId}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/payments/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "payments",
+                "graphql"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Winner is notified: AUCTION_WON and PAYMENT_COMPLETED",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Kafka events are processed asynchronously: give them a moment",
+                  "setTimeout(() => {}, 3000);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
+                  "const data = res.data.myNotifications;",
+                  "",
+                  "const forAuction = data.filter(n => n.auctionId === String(pm.environment.get('fluxAuctionId')));",
+                  "const types = forAuction.map(n => n.type);",
+                  "pm.test('Has a AUCTION_WON notification for the auction', () => pm.expect(types).to.include('AUCTION_WON'));",
+                  "pm.test('Has a PAYMENT_COMPLETED notification for the auction', () => pm.expect(types).to.include('PAYMENT_COMPLETED'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{fluxBuyer2Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query MyNotifications($unreadOnly: Boolean, $limit: Int) {\n  myNotifications(unreadOnly: $unreadOnly, limit: $limit) {\n    id\n    type\n    auctionId\n    message\n    read\n    createdAt\n  }\n}",
+                "variables": "{}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications",
+                "graphql"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Seller is notified: AUCTION_SOLD and PAYMENT_COMPLETED",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Kafka events are processed asynchronously: give them a moment",
+                  "setTimeout(() => {}, 3000);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
+                  "const data = res.data.myNotifications;",
+                  "",
+                  "const forAuction = data.filter(n => n.auctionId === String(pm.environment.get('fluxAuctionId')));",
+                  "const types = forAuction.map(n => n.type);",
+                  "pm.test('Has a AUCTION_SOLD notification for the auction', () => pm.expect(types).to.include('AUCTION_SOLD'));",
+                  "pm.test('Has a PAYMENT_COMPLETED notification for the auction', () => pm.expect(types).to.include('PAYMENT_COMPLETED'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{fluxSellerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query MyNotifications($unreadOnly: Boolean, $limit: Int) {\n  myNotifications(unreadOnly: $unreadOnly, limit: $limit) {\n    id\n    type\n    auctionId\n    message\n    read\n    createdAt\n  }\n}",
+                "variables": "{}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications",
+                "graphql"
+              ]
+            }
+          }
+        }
+      ],
+      "description": "The whole story from README §8 in one folder, with brand-new users on every run: register and log in a seller, create an auction, register two buyers, wait until it is ACTIVE, bid, see the OUTBID notification, wait until it ENDS (SOLD), pay, and check the notifications. Self-contained: needs no other folder. About 45 seconds."
     }
   ]
 }
