@@ -9,14 +9,7 @@ docker compose -f bidding-service/docker-compose.local.yml up -d
 cd bidding-service && mvn spring-boot:run
 ```
 
-For RabbitMQ:
-
-```bash
-docker compose -f bidding-service/docker-compose.local.yml --profile rabbit up -d
-cd bidding-service && EVENTS_PUBLISHER=rabbit mvn spring-boot:run
-```
-
-Defaults use `X-User-Id` and `X-User-Role` headers until auth-service is integrated.
+The Gateway authenticates requests and forwards the `X-User-Id` and `X-User-Role` headers.
 
 ## GraphQL API
 
