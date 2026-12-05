@@ -6,8 +6,8 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 /**
- * Used while bidding-service doesn't serve GetHighestBid yet (listing.bidding.client=stub):
- * reports that nobody bid, so every auction ends with NO_WINNER.
+ * Used when listing.bidding.client=stub: reports that nobody bid, so every auction ends
+ * with NO_WINNER.
  */
 @Component
 @ConditionalOnProperty(name = "listing.bidding.client", havingValue = "stub", matchIfMissing = true)
