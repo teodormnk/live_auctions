@@ -363,13 +363,29 @@ Configurația sensibilă (parola de admin, chei Stripe și secretul JWT) se păs
 
 În repository, în `postman/`:
 
-- `Auction-Platform.postman_collection.json` — colecția API, organizată pe funcționalități.
-- `local.postman_environment.json` — environment local cu `baseUrl=http://localhost:8080` și variabilele necesare testelor.
+- `Auction-Platform.postman_collection.json` — colecția API (108 cereri, toate prin Gateway), organizată pe funcționalități.
+- `local.postman_environment.json` — environment-ul **Local**, cu `baseUrl=http://localhost:8080`, datele contului de admin (aceleași ca în `.env.example`) și variabilele completate de teste.
 - Cererile pentru rutele protejate folosesc **Bearer Token**. Nu trimite manual `X-User-Id` prin Gateway; Gateway-ul derivă identitatea și rolul din JWT.
 - Cererile merg prin Gateway. Pentru notificări folosește `POST http://localhost:8080/api/notifications/graphql` (query `myNotifications`); tokenul determină utilizatorul ale cărui notificări sunt returnate.
 - WebSocket-ul notificărilor poate fi testat separat din Postman la `ws://localhost:8080/ws/notifications`, cu antetul `Authorization: Bearer <token>`; fiecare utilizator primește doar notificările lui. Detalii: `notification-service/README.md`.
 
-Fluxul manual principal:
+### Rularea colecției
+
+Importă cele două fișiere în Postman, selectează environment-ul **Local**, apoi **Run collection** pe toată colecția, în ordinea folderelor. Stack-ul trebuie să fie pornit (secțiunea 7). Rularea durează aproximativ 2-3 minute, pentru că unele cereri așteaptă pornirea și închiderea automată a licitațiilor.
+
+| Folder | Ce verifică |
+|---|---|
+| Auth | Înregistrarea și login-ul utilizatorilor de test, login-ul de admin și erorile: utilizator duplicat (409), ADMIN la înregistrare (403), date invalide (400), parolă greșită (401). |
+| Listings | Creare, citire, listare și anulare licitații, erori de validare și de permisiuni, o licitație care trece singură prin `SCHEDULED → ACTIVE → ENDED`. |
+| Bidding | Oferte de la doi cumpărători, regula pasului minim, doar cumpărătorii pot licita, prețul actualizat în listing, închiderea `SOLD` către cel mai mare ofertant. |
+| Notifications | Notificările `OUTBID`, `AUCTION_WON`, `AUCTION_SOLD` și `PAYMENT_PENDING` ajung la utilizatorii corecți; marcare ca citit și numărul de necitite. |
+| Payments | Plata `PENDING` a câștigătorului, cine o poate vedea și plăti, card refuzat (`FAILED`), apoi `COMPLETED`, iar a doua plată dă `CONFLICT`. |
+| Admin | Adminul anulează o licitație `ACTIVE`, lucru pe care vânzătorul nu îl poate face. |
+| Flux complet | Tot scenariul cu utilizatori noi: înregistrare, licitație, oferte, `OUTBID`, `SOLD`, plată `COMPLETED`, notificări. |
+
+Ghidul pentru prezentare, cu comenzile și ce se arată la fiecare criteriu, este în `docs/demo-week10.md`.
+
+### Fluxul manual principal
 
 1. Înregistrează un vânzător la `POST /api/auth/register` și autentifică-l la `POST /api/auth/login`.
 2. Cu tokenul vânzătorului, creează o licitație prin GraphQL la `POST /api/auctions/graphql`.
@@ -404,6 +420,8 @@ live_auctions/
 ├── bidding-service/
 ├── notification-service/
 ├── payment-service/
+├── docs/
+│   └── demo-week10.md           # ghidul pentru prezentare (criteriile evaluării)
 └── postman/
     ├── Auction-Platform.postman_collection.json
     └── local.postman_environment.json
