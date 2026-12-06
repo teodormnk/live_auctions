@@ -7,7 +7,7 @@ Everything below was run on the current `main` before the demo. Commands run fro
 | 1 | Separate databases | 5 domain services, 5 PostgreSQL containers, each holding only its own database; no foreign key or JPA relation crosses services |
 | 2 | Docker | `docker compose up --build -d`: 13 containers healthy in about 40 s; every app waits for its DB with `condition: service_healthy` |
 | 3 | API Gateway | Only the gateway (8080) is reachable for the API; the whole Postman collection (108 requests) runs through `http://localhost:8080` and passes |
-| 4 | Unit tests | `mvn test`: BUILD SUCCESS, 111 tests in 6 services, no database needed; service-layer coverage 75–100% |
+| 4 | Unit tests | `mvn test`: BUILD SUCCESS, 111 tests in 6 services (most with mocks; 17 use Testcontainers, so Docker must be running); service-layer coverage 75–100% |
 
 ## 0. Before the demo
 
@@ -114,10 +114,10 @@ Requests without a token, or with an invalid one, get `401` from the gateway its
 ## 4. Unit tests and coverage (criterion 4)
 
 ```bash
-mvn test        # all modules: unit tests only, no database or Docker needed, about 1 minute → BUILD SUCCESS
+mvn test        # all modules, about 1-2 minutes → BUILD SUCCESS (keep Docker running, see below)
 ```
 
-| Service | Unit tests | Service-layer line coverage (JaCoCo) |
+| Service | Tests run by `mvn test` | Service-layer line coverage (JaCoCo) |
 |---|---|---|
 | api-gateway | 5 | no service layer (whole module 88%) |
 | auth-service | 9 | `AuthService` 100% |
@@ -131,8 +131,13 @@ mvn test        # all modules: unit tests only, no database or Docker needed, ab
 Repositories are mocked with Mockito (`@Mock AuctionRepository` in `listing-service/.../AuctionServiceTest.java`),
 which is why these tests need no PostgreSQL.
 
-Integration tests (real PostgreSQL and Kafka via Testcontainers, needs Docker) are separate: they run with
-`mvn verify` (listing-service: `mvn -pl listing-service -am verify`), which the CI workflow also runs.
+Most of these are plain unit tests with mocks. 17 of them start a real PostgreSQL/Kafka with Testcontainers, so
+Docker must be running for `mvn test` too: `BidConcurrencyIntegrationTest` and `BidGraphQlApiTest` (bidding),
+`KafkaListenerIntegrationTest` and `NotificationGraphQlApiTest` (notification), `PaymentFlowIntegrationTest` and
+`StripeWebhookControllerTest` (payment).
+
+listing-service keeps its integration tests (`*IT`) separate: they run only with `mvn verify`
+(`mvn -pl listing-service -am verify`), which the CI workflow also runs.
 
 ## Points to mention, not to hide
 

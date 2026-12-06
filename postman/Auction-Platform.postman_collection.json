@@ -700,28 +700,28 @@
                       "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                       "const res = pm.response.json();",
                       "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
-                      "const data = res.data.createAuction;",
+                      "const result = res.data.createAuction;",
                       "",
                       "pm.test('Response has every auction field', () => {",
-                      "    pm.expect(data).to.include.keys('id', 'sellerId', 'title', 'description', 'startPrice', 'reservePrice',",
+                      "    pm.expect(result).to.include.keys('id', 'sellerId', 'title', 'description', 'startPrice', 'reservePrice',",
                       "        'minIncrement', 'startTime', 'endTime', 'status', 'currentPrice', 'winnerId', 'outcome', 'createdAt');",
                       "});",
                       "",
                       "pm.test('New auction is SCHEDULED and belongs to the logged-in seller', () => {",
-                      "    pm.expect(data.status).to.eql('SCHEDULED');",
-                      "    pm.expect(data.sellerId).to.eql(pm.environment.get('sellerId'));",
+                      "    pm.expect(result.status).to.eql('SCHEDULED');",
+                      "    pm.expect(result.sellerId).to.eql(pm.environment.get('sellerId'));",
                       "});",
                       "pm.test('Prices are as sent; currentPrice starts at startPrice', () => {",
-                      "    pm.expect(data.startPrice).to.eql(100);",
-                      "    pm.expect(data.reservePrice).to.eql(150);",
-                      "    pm.expect(data.minIncrement).to.eql(5);",
-                      "    pm.expect(data.currentPrice).to.eql(data.startPrice);",
+                      "    pm.expect(result.startPrice).to.eql(100);",
+                      "    pm.expect(result.reservePrice).to.eql(150);",
+                      "    pm.expect(result.minIncrement).to.eql(5);",
+                      "    pm.expect(result.currentPrice).to.eql(result.startPrice);",
                       "});",
                       "pm.test('No winner or outcome yet', () => {",
-                      "    pm.expect(data.winnerId).to.be.null;",
-                      "    pm.expect(data.outcome).to.be.null;",
+                      "    pm.expect(result.winnerId).to.be.null;",
+                      "    pm.expect(result.outcome).to.be.null;",
                       "});",
-                      "pm.environment.set('auctionId', data.id);"
+                      "pm.environment.set('auctionId', result.id);"
                     ]
                   }
                 }
@@ -776,17 +776,17 @@
                       "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                       "const res = pm.response.json();",
                       "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
-                      "const data = res.data.auction;",
+                      "const result = res.data.auction;",
                       "",
                       "pm.test('Response has every auction field', () => {",
-                      "    pm.expect(data).to.include.keys('id', 'sellerId', 'title', 'description', 'startPrice', 'reservePrice',",
+                      "    pm.expect(result).to.include.keys('id', 'sellerId', 'title', 'description', 'startPrice', 'reservePrice',",
                       "        'minIncrement', 'startTime', 'endTime', 'status', 'currentPrice', 'winnerId', 'outcome', 'createdAt');",
                       "});",
                       "",
                       "pm.test('Same auction that was created', () => {",
-                      "    pm.expect(data.id).to.eql(String(pm.environment.get('auctionId')));",
-                      "    pm.expect(data.title).to.eql('Vintage watch');",
-                      "    pm.expect(data.status).to.eql('SCHEDULED');",
+                      "    pm.expect(result.id).to.eql(String(pm.environment.get('auctionId')));",
+                      "    pm.expect(result.title).to.eql('Vintage watch');",
+                      "    pm.expect(result.status).to.eql('SCHEDULED');",
                       "});"
                     ]
                   }
@@ -841,11 +841,11 @@
                       "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                       "const res = pm.response.json();",
                       "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
-                      "const data = res.data.auctions;",
+                      "const result = res.data.auctions;",
                       "",
                       "pm.test('Returns an array that contains the new auction', () => {",
-                      "    pm.expect(data).to.be.an('array');",
-                      "    pm.expect(data.map(a => a.id)).to.include(String(pm.environment.get('auctionId')));",
+                      "    pm.expect(result).to.be.an('array');",
+                      "    pm.expect(result.map(a => a.id)).to.include(String(pm.environment.get('auctionId')));",
                       "});"
                     ]
                   }
@@ -900,11 +900,11 @@
                       "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                       "const res = pm.response.json();",
                       "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
-                      "const data = res.data.auctions;",
+                      "const result = res.data.auctions;",
                       "",
-                      "pm.test('Every auction is SCHEDULED', () => data.forEach(a => pm.expect(a.status).to.eql('SCHEDULED')));",
+                      "pm.test('Every auction is SCHEDULED', () => result.forEach(a => pm.expect(a.status).to.eql('SCHEDULED')));",
                       "pm.test('Contains the new auction', () => {",
-                      "    pm.expect(data.map(a => a.id)).to.include(String(pm.environment.get('auctionId')));",
+                      "    pm.expect(result.map(a => a.id)).to.include(String(pm.environment.get('auctionId')));",
                       "});"
                     ]
                   }
@@ -959,8 +959,8 @@
                       "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                       "const res = pm.response.json();",
                       "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
-                      "const data = res.data.cancelAuction;",
-                      "pm.test('Auction is CANCELLED', () => pm.expect(data.status).to.eql('CANCELLED'));"
+                      "const result = res.data.cancelAuction;",
+                      "pm.test('Auction is CANCELLED', () => pm.expect(result.status).to.eql('CANCELLED'));"
                     ]
                   }
                 }
@@ -1930,8 +1930,8 @@
                       "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                       "const res = pm.response.json();",
                       "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
-                      "const data = res.data.createAuction;",
-                      "pm.environment.set('auctionId', data.id);"
+                      "const result = res.data.createAuction;",
+                      "pm.environment.set('auctionId', result.id);"
                     ]
                   }
                 }
@@ -2156,8 +2156,8 @@
                       "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                       "const res = pm.response.json();",
                       "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
-                      "const data = res.data.cancelAuction;",
-                      "pm.test('Auction is CANCELLED', () => pm.expect(data.status).to.eql('CANCELLED'));"
+                      "const result = res.data.cancelAuction;",
+                      "pm.test('Auction is CANCELLED', () => pm.expect(result.status).to.eql('CANCELLED'));"
                     ]
                   }
                 }
@@ -2228,12 +2228,12 @@
                       "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                       "const res = pm.response.json();",
                       "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
-                      "const data = res.data.createAuction;",
+                      "const result = res.data.createAuction;",
                       "",
-                      "pm.test('Starts as SCHEDULED', () => pm.expect(data.status).to.eql('SCHEDULED'));",
-                      "pm.environment.set('shortAuctionId', data.id);",
-                      "pm.environment.set('shortAuctionIdStart', data.startTime);",
-                      "pm.environment.set('shortAuctionIdEnd', data.endTime);"
+                      "pm.test('Starts as SCHEDULED', () => pm.expect(result.status).to.eql('SCHEDULED'));",
+                      "pm.environment.set('shortAuctionId', result.id);",
+                      "pm.environment.set('shortAuctionIdStart', result.startTime);",
+                      "pm.environment.set('shortAuctionIdEnd', result.endTime);"
                     ]
                   }
                 }
@@ -2287,8 +2287,8 @@
                       "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                       "const res = pm.response.json();",
                       "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
-                      "const data = res.data.auction;",
-                      "pm.test('Still SCHEDULED', () => pm.expect(data.status).to.eql('SCHEDULED'));"
+                      "const result = res.data.auction;",
+                      "pm.test('Still SCHEDULED', () => pm.expect(result.status).to.eql('SCHEDULED'));"
                     ]
                   }
                 }
@@ -2354,8 +2354,8 @@
                       "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                       "const res = pm.response.json();",
                       "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
-                      "const data = res.data.auction;",
-                      "pm.test('Auction is ACTIVE', () => pm.expect(data.status).to.eql('ACTIVE'));"
+                      "const result = res.data.auction;",
+                      "pm.test('Auction is ACTIVE', () => pm.expect(result.status).to.eql('ACTIVE'));"
                     ]
                   }
                 }
@@ -2409,10 +2409,10 @@
                       "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                       "const res = pm.response.json();",
                       "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
-                      "const data = res.data.auctions;",
+                      "const result = res.data.auctions;",
                       "",
                       "pm.test('Contains the short auction', () => {",
-                      "    pm.expect(data.map(a => a.id)).to.include(String(pm.environment.get('shortAuctionId')));",
+                      "    pm.expect(result.map(a => a.id)).to.include(String(pm.environment.get('shortAuctionId')));",
                       "});"
                     ]
                   }
@@ -2536,13 +2536,13 @@
                       "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                       "const res = pm.response.json();",
                       "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
-                      "const data = res.data.auction;",
-                      "pm.test('Auction is ENDED', () => pm.expect(data.status).to.eql('ENDED'));",
+                      "const result = res.data.auction;",
+                      "pm.test('Auction is ENDED', () => pm.expect(result.status).to.eql('ENDED'));",
                       "",
                       "pm.test('Nobody bid: NO_WINNER, no winner, price unchanged', () => {",
-                      "    pm.expect(data.outcome).to.eql('NO_WINNER');",
-                      "    pm.expect(data.winnerId).to.be.null;",
-                      "    pm.expect(data.currentPrice).to.eql(data.startPrice);",
+                      "    pm.expect(result.outcome).to.eql('NO_WINNER');",
+                      "    pm.expect(result.winnerId).to.be.null;",
+                      "    pm.expect(result.currentPrice).to.eql(result.startPrice);",
                       "});"
                     ]
                   }
@@ -2597,10 +2597,10 @@
                       "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                       "const res = pm.response.json();",
                       "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
-                      "const data = res.data.auctions;",
+                      "const result = res.data.auctions;",
                       "",
                       "pm.test('Contains the short auction', () => {",
-                      "    pm.expect(data.map(a => a.id)).to.include(String(pm.environment.get('shortAuctionId')));",
+                      "    pm.expect(result.map(a => a.id)).to.include(String(pm.environment.get('shortAuctionId')));",
                       "});"
                     ]
                   }
@@ -2732,12 +2732,12 @@
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                   "const res = pm.response.json();",
                   "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
-                  "const data = res.data.createAuction;",
+                  "const result = res.data.createAuction;",
                   "",
-                  "pm.test('Starts as SCHEDULED', () => pm.expect(data.status).to.eql('SCHEDULED'));",
-                  "pm.environment.set('bidAuctionId', data.id);",
-                  "pm.environment.set('bidAuctionIdStart', data.startTime);",
-                  "pm.environment.set('bidAuctionIdEnd', data.endTime);"
+                  "pm.test('Starts as SCHEDULED', () => pm.expect(result.status).to.eql('SCHEDULED'));",
+                  "pm.environment.set('bidAuctionId', result.id);",
+                  "pm.environment.set('bidAuctionIdStart', result.startTime);",
+                  "pm.environment.set('bidAuctionIdEnd', result.endTime);"
                 ]
               }
             }
@@ -2917,8 +2917,8 @@
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                   "const res = pm.response.json();",
                   "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
-                  "const data = res.data.auction;",
-                  "pm.test('Auction is ACTIVE', () => pm.expect(data.status).to.eql('ACTIVE'));"
+                  "const result = res.data.auction;",
+                  "pm.test('Auction is ACTIVE', () => pm.expect(result.status).to.eql('ACTIVE'));"
                 ]
               }
             }
@@ -2972,12 +2972,12 @@
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                   "const res = pm.response.json();",
                   "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
-                  "const data = res.data.placeBid;",
+                  "const result = res.data.placeBid;",
                   "",
                   "pm.test('Bid is HIGHEST and belongs to the buyer', () => {",
-                  "    pm.expect(data.status).to.eql('HIGHEST');",
-                  "    pm.expect(data.amount).to.eql(160);",
-                  "    pm.expect(data.bidderId).to.eql(pm.environment.get('buyerId'));",
+                  "    pm.expect(result.status).to.eql('HIGHEST');",
+                  "    pm.expect(result.amount).to.eql(160);",
+                  "    pm.expect(result.bidderId).to.eql(pm.environment.get('buyerId'));",
                   "});"
                 ]
               }
@@ -3090,8 +3090,8 @@
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                   "const res = pm.response.json();",
                   "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
-                  "const data = res.data.placeBid;",
-                  "pm.test('Bid is HIGHEST', () => pm.expect(data.status).to.eql('HIGHEST'));"
+                  "const result = res.data.placeBid;",
+                  "pm.test('Bid is HIGHEST', () => pm.expect(result.status).to.eql('HIGHEST'));"
                 ]
               }
             }
@@ -3145,11 +3145,11 @@
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                   "const res = pm.response.json();",
                   "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
-                  "const data = res.data.highestBid;",
+                  "const result = res.data.highestBid;",
                   "",
                   "pm.test('Second buyer, 180', () => {",
-                  "    pm.expect(data.bidderId).to.eql(pm.environment.get('buyer2Id'));",
-                  "    pm.expect(data.amount).to.eql(180);",
+                  "    pm.expect(result.bidderId).to.eql(pm.environment.get('buyer2Id'));",
+                  "    pm.expect(result.amount).to.eql(180);",
                   "});"
                 ]
               }
@@ -3214,8 +3214,8 @@
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                   "const res = pm.response.json();",
                   "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
-                  "const data = res.data.auction;",
-                  "pm.test('currentPrice is 180', () => pm.expect(data.currentPrice).to.eql(180));"
+                  "const result = res.data.auction;",
+                  "pm.test('currentPrice is 180', () => pm.expect(result.currentPrice).to.eql(180));"
                 ]
               }
             }
@@ -3496,15 +3496,15 @@
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                   "const res = pm.response.json();",
                   "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
-                  "const data = res.data.auction;",
-                  "pm.test('Auction is ENDED', () => pm.expect(data.status).to.eql('ENDED'));",
+                  "const result = res.data.auction;",
+                  "pm.test('Auction is ENDED', () => pm.expect(result.status).to.eql('ENDED'));",
                   "",
                   "pm.test('SOLD to the second buyer for 180', () => {",
-                  "    pm.expect(data.outcome).to.eql('SOLD');",
-                  "    pm.expect(data.winnerId).to.eql(pm.environment.get('buyer2Id'));",
-                  "    pm.expect(data.currentPrice).to.eql(180);",
+                  "    pm.expect(result.outcome).to.eql('SOLD');",
+                  "    pm.expect(result.winnerId).to.eql(pm.environment.get('buyer2Id'));",
+                  "    pm.expect(result.currentPrice).to.eql(180);",
                   "});",
-                  "pm.environment.set('soldAuctionId', data.id);"
+                  "pm.environment.set('soldAuctionId', result.id);"
                 ]
               }
             }
@@ -3631,9 +3631,9 @@
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                   "const res = pm.response.json();",
                   "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
-                  "const data = res.data.myNotifications;",
+                  "const result = res.data.myNotifications;",
                   "",
-                  "const forAuction = data.filter(n => n.auctionId === String(pm.environment.get('soldAuctionId')));",
+                  "const forAuction = result.filter(n => n.auctionId === String(pm.environment.get('soldAuctionId')));",
                   "const types = forAuction.map(n => n.type);",
                   "pm.test('Has a OUTBID notification for the auction', () => pm.expect(types).to.include('OUTBID'));",
                   "const n = forAuction.find(n => n.type === 'OUTBID');",
@@ -3691,9 +3691,9 @@
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                   "const res = pm.response.json();",
                   "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
-                  "const data = res.data.myNotifications;",
+                  "const result = res.data.myNotifications;",
                   "",
-                  "const forAuction = data.filter(n => n.auctionId === String(pm.environment.get('soldAuctionId')));",
+                  "const forAuction = result.filter(n => n.auctionId === String(pm.environment.get('soldAuctionId')));",
                   "const types = forAuction.map(n => n.type);",
                   "pm.test('Has a AUCTION_WON notification for the auction', () => pm.expect(types).to.include('AUCTION_WON'));",
                   "pm.test('Has a PAYMENT_PENDING notification for the auction', () => pm.expect(types).to.include('PAYMENT_PENDING'));"
@@ -3750,9 +3750,9 @@
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                   "const res = pm.response.json();",
                   "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
-                  "const data = res.data.myNotifications;",
+                  "const result = res.data.myNotifications;",
                   "",
-                  "const forAuction = data.filter(n => n.auctionId === String(pm.environment.get('soldAuctionId')));",
+                  "const forAuction = result.filter(n => n.auctionId === String(pm.environment.get('soldAuctionId')));",
                   "const types = forAuction.map(n => n.type);",
                   "pm.test('Has a AUCTION_STARTED notification for the auction', () => pm.expect(types).to.include('AUCTION_STARTED'));",
                   "pm.test('Has a NEW_BID notification for the auction', () => pm.expect(types).to.include('NEW_BID'));",
@@ -3810,8 +3810,8 @@
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                   "const res = pm.response.json();",
                   "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
-                  "const data = res.data.unreadCount;",
-                  "pm.test('At least one unread', () => pm.expect(data).to.be.at.least(1));"
+                  "const result = res.data.unreadCount;",
+                  "pm.test('At least one unread', () => pm.expect(result).to.be.at.least(1));"
                 ]
               }
             }
@@ -3922,11 +3922,11 @@
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                   "const res = pm.response.json();",
                   "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
-                  "const data = res.data.markNotificationRead;",
+                  "const result = res.data.markNotificationRead;",
                   "",
                   "pm.test('It is now read', () => {",
-                  "    pm.expect(data.id).to.eql(pm.environment.get('notificationId'));",
-                  "    pm.expect(data.read).to.eql(true);",
+                  "    pm.expect(result.id).to.eql(pm.environment.get('notificationId'));",
+                  "    pm.expect(result.read).to.eql(true);",
                   "});"
                 ]
               }
@@ -3981,10 +3981,10 @@
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                   "const res = pm.response.json();",
                   "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
-                  "const data = res.data.myNotifications;",
+                  "const result = res.data.myNotifications;",
                   "",
                   "pm.test('Not in the unread list', () => {",
-                  "    pm.expect(data.map(n => n.id)).to.not.include(pm.environment.get('notificationId'));",
+                  "    pm.expect(result.map(n => n.id)).to.not.include(pm.environment.get('notificationId'));",
                   "});"
                 ]
               }
@@ -4039,8 +4039,8 @@
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                   "const res = pm.response.json();",
                   "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
-                  "const data = res.data.markAllNotificationsRead;",
-                  "pm.test('Returns a count', () => pm.expect(data).to.be.a('number'));"
+                  "const result = res.data.markAllNotificationsRead;",
+                  "pm.test('Returns a count', () => pm.expect(result).to.be.a('number'));"
                 ]
               }
             }
@@ -4094,8 +4094,8 @@
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                   "const res = pm.response.json();",
                   "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
-                  "const data = res.data.unreadCount;",
-                  "pm.test('0 unread', () => pm.expect(data).to.eql(0));"
+                  "const result = res.data.unreadCount;",
+                  "pm.test('0 unread', () => pm.expect(result).to.eql(0));"
                 ]
               }
             }
@@ -4199,15 +4199,15 @@
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                   "const res = pm.response.json();",
                   "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
-                  "const data = res.data.payment;",
+                  "const result = res.data.payment;",
                   "",
                   "pm.test('PENDING, 180, winner pays the seller', () => {",
-                  "    pm.expect(data.status).to.eql('PENDING');",
-                  "    pm.expect(data.amount).to.eql(180);",
-                  "    pm.expect(data.payerId).to.eql(pm.environment.get('buyer2Id'));",
-                  "    pm.expect(data.sellerId).to.eql(pm.environment.get('sellerId'));",
+                  "    pm.expect(result.status).to.eql('PENDING');",
+                  "    pm.expect(result.amount).to.eql(180);",
+                  "    pm.expect(result.payerId).to.eql(pm.environment.get('buyer2Id'));",
+                  "    pm.expect(result.sellerId).to.eql(pm.environment.get('sellerId'));",
                   "});",
-                  "pm.test('Provider is simulated or Stripe test mode', () => pm.expect(data.provider).to.be.oneOf(['SIMULATED', 'STRIPE']));"
+                  "pm.test('Provider is simulated or Stripe test mode', () => pm.expect(result.provider).to.be.oneOf(['SIMULATED', 'STRIPE']));"
                 ]
               }
             }
@@ -4261,8 +4261,8 @@
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                   "const res = pm.response.json();",
                   "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
-                  "const data = res.data.payment;",
-                  "pm.test('Same auction', () => pm.expect(data.auctionId).to.eql(pm.environment.get('soldAuctionId')));"
+                  "const result = res.data.payment;",
+                  "pm.test('Same auction', () => pm.expect(result.auctionId).to.eql(pm.environment.get('soldAuctionId')));"
                 ]
               }
             }
@@ -4316,8 +4316,8 @@
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                   "const res = pm.response.json();",
                   "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
-                  "const data = res.data.payment;",
-                  "pm.test('Same auction', () => pm.expect(data.auctionId).to.eql(pm.environment.get('soldAuctionId')));"
+                  "const result = res.data.payment;",
+                  "pm.test('Same auction', () => pm.expect(result.auctionId).to.eql(pm.environment.get('soldAuctionId')));"
                 ]
               }
             }
@@ -4485,11 +4485,11 @@
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                   "const res = pm.response.json();",
                   "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
-                  "const data = res.data.payForAuction;",
+                  "const result = res.data.payForAuction;",
                   "",
                   "pm.test('FAILED with a reason', () => {",
-                  "    pm.expect(data.status).to.eql('FAILED');",
-                  "    pm.expect(data.failureReason).to.be.a('string').and.not.empty;",
+                  "    pm.expect(result.status).to.eql('FAILED');",
+                  "    pm.expect(result.failureReason).to.be.a('string').and.not.empty;",
                   "});"
                 ]
               }
@@ -4544,12 +4544,12 @@
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                   "const res = pm.response.json();",
                   "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
-                  "const data = res.data.payForAuction;",
+                  "const result = res.data.payForAuction;",
                   "",
                   "pm.test('COMPLETED', () => {",
-                  "    pm.expect(data.status).to.eql('COMPLETED');",
-                  "    pm.expect(data.providerRef).to.be.a('string').and.not.empty;",
-                  "    pm.expect(data.failureReason).to.be.null;",
+                  "    pm.expect(result.status).to.eql('COMPLETED');",
+                  "    pm.expect(result.providerRef).to.be.a('string').and.not.empty;",
+                  "    pm.expect(result.failureReason).to.be.null;",
                   "});"
                 ]
               }
@@ -4661,9 +4661,9 @@
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                   "const res = pm.response.json();",
                   "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
-                  "const data = res.data.myPayments;",
+                  "const result = res.data.myPayments;",
                   "",
-                  "const p = data.find(p => p.auctionId === pm.environment.get('soldAuctionId'));",
+                  "const p = result.find(p => p.auctionId === pm.environment.get('soldAuctionId'));",
                   "pm.test('Listed as COMPLETED', () => pm.expect(p && p.status).to.eql('COMPLETED'));"
                 ]
               }
@@ -4718,9 +4718,9 @@
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                   "const res = pm.response.json();",
                   "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
-                  "const data = res.data.myPayments;",
+                  "const result = res.data.myPayments;",
                   "",
-                  "pm.test('Listed', () => pm.expect(data.map(p => p.auctionId)).to.include(pm.environment.get('soldAuctionId')));"
+                  "pm.test('Listed', () => pm.expect(result.map(p => p.auctionId)).to.include(pm.environment.get('soldAuctionId')));"
                 ]
               }
             }
@@ -4784,9 +4784,9 @@
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                   "const res = pm.response.json();",
                   "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
-                  "const data = res.data.myNotifications;",
+                  "const result = res.data.myNotifications;",
                   "",
-                  "const forAuction = data.filter(n => n.auctionId === String(pm.environment.get('soldAuctionId')));",
+                  "const forAuction = result.filter(n => n.auctionId === String(pm.environment.get('soldAuctionId')));",
                   "const types = forAuction.map(n => n.type);",
                   "pm.test('Has a PAYMENT_COMPLETED notification for the auction', () => pm.expect(types).to.include('PAYMENT_COMPLETED'));"
                 ]
@@ -4916,12 +4916,12 @@
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                   "const res = pm.response.json();",
                   "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
-                  "const data = res.data.createAuction;",
+                  "const result = res.data.createAuction;",
                   "",
-                  "pm.test('Starts as SCHEDULED', () => pm.expect(data.status).to.eql('SCHEDULED'));",
-                  "pm.environment.set('adminAuctionId', data.id);",
-                  "pm.environment.set('adminAuctionIdStart', data.startTime);",
-                  "pm.environment.set('adminAuctionIdEnd', data.endTime);"
+                  "pm.test('Starts as SCHEDULED', () => pm.expect(result.status).to.eql('SCHEDULED'));",
+                  "pm.environment.set('adminAuctionId', result.id);",
+                  "pm.environment.set('adminAuctionIdStart', result.startTime);",
+                  "pm.environment.set('adminAuctionIdEnd', result.endTime);"
                 ]
               }
             }
@@ -4987,8 +4987,8 @@
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                   "const res = pm.response.json();",
                   "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
-                  "const data = res.data.auction;",
-                  "pm.test('Auction is ACTIVE', () => pm.expect(data.status).to.eql('ACTIVE'));"
+                  "const result = res.data.auction;",
+                  "pm.test('Auction is ACTIVE', () => pm.expect(result.status).to.eql('ACTIVE'));"
                 ]
               }
             }
@@ -5099,8 +5099,8 @@
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                   "const res = pm.response.json();",
                   "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
-                  "const data = res.data.cancelAuction;",
-                  "pm.test('Auction is CANCELLED', () => pm.expect(data.status).to.eql('CANCELLED'));"
+                  "const result = res.data.cancelAuction;",
+                  "pm.test('Auction is CANCELLED', () => pm.expect(result.status).to.eql('CANCELLED'));"
                 ]
               }
             }
@@ -5398,12 +5398,12 @@
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                   "const res = pm.response.json();",
                   "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
-                  "const data = res.data.createAuction;",
+                  "const result = res.data.createAuction;",
                   "",
-                  "pm.test('Starts as SCHEDULED', () => pm.expect(data.status).to.eql('SCHEDULED'));",
-                  "pm.environment.set('fluxAuctionId', data.id);",
-                  "pm.environment.set('fluxAuctionIdStart', data.startTime);",
-                  "pm.environment.set('fluxAuctionIdEnd', data.endTime);"
+                  "pm.test('Starts as SCHEDULED', () => pm.expect(result.status).to.eql('SCHEDULED'));",
+                  "pm.environment.set('fluxAuctionId', result.id);",
+                  "pm.environment.set('fluxAuctionIdStart', result.startTime);",
+                  "pm.environment.set('fluxAuctionIdEnd', result.endTime);"
                 ]
               }
             }
@@ -5675,8 +5675,8 @@
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                   "const res = pm.response.json();",
                   "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
-                  "const data = res.data.auction;",
-                  "pm.test('Auction is ACTIVE', () => pm.expect(data.status).to.eql('ACTIVE'));"
+                  "const result = res.data.auction;",
+                  "pm.test('Auction is ACTIVE', () => pm.expect(result.status).to.eql('ACTIVE'));"
                 ]
               }
             }
@@ -5730,8 +5730,8 @@
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                   "const res = pm.response.json();",
                   "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
-                  "const data = res.data.placeBid;",
-                  "pm.test('HIGHEST', () => pm.expect(data.status).to.eql('HIGHEST'));"
+                  "const result = res.data.placeBid;",
+                  "pm.test('HIGHEST', () => pm.expect(result.status).to.eql('HIGHEST'));"
                 ]
               }
             }
@@ -5785,8 +5785,8 @@
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                   "const res = pm.response.json();",
                   "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
-                  "const data = res.data.placeBid;",
-                  "pm.test('HIGHEST', () => pm.expect(data.status).to.eql('HIGHEST'));"
+                  "const result = res.data.placeBid;",
+                  "pm.test('HIGHEST', () => pm.expect(result.status).to.eql('HIGHEST'));"
                 ]
               }
             }
@@ -5907,9 +5907,9 @@
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                   "const res = pm.response.json();",
                   "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
-                  "const data = res.data.myNotifications;",
+                  "const result = res.data.myNotifications;",
                   "",
-                  "const forAuction = data.filter(n => n.auctionId === String(pm.environment.get('fluxAuctionId')));",
+                  "const forAuction = result.filter(n => n.auctionId === String(pm.environment.get('fluxAuctionId')));",
                   "const types = forAuction.map(n => n.type);",
                   "pm.test('Has a OUTBID notification for the auction', () => pm.expect(types).to.include('OUTBID'));"
                 ]
@@ -6078,13 +6078,13 @@
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                   "const res = pm.response.json();",
                   "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
-                  "const data = res.data.auction;",
-                  "pm.test('Auction is ENDED', () => pm.expect(data.status).to.eql('ENDED'));",
+                  "const result = res.data.auction;",
+                  "pm.test('Auction is ENDED', () => pm.expect(result.status).to.eql('ENDED'));",
                   "",
                   "pm.test('SOLD to buyer 2 for 150', () => {",
-                  "    pm.expect(data.outcome).to.eql('SOLD');",
-                  "    pm.expect(data.winnerId).to.eql(pm.environment.get('fluxBuyer2Id'));",
-                  "    pm.expect(data.currentPrice).to.eql(150);",
+                  "    pm.expect(result.outcome).to.eql('SOLD');",
+                  "    pm.expect(result.winnerId).to.eql(pm.environment.get('fluxBuyer2Id'));",
+                  "    pm.expect(result.currentPrice).to.eql(150);",
                   "});"
                 ]
               }
@@ -6206,11 +6206,11 @@
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                   "const res = pm.response.json();",
                   "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
-                  "const data = res.data.payment;",
+                  "const result = res.data.payment;",
                   "",
                   "pm.test('PENDING, 150', () => {",
-                  "    pm.expect(data.status).to.eql('PENDING');",
-                  "    pm.expect(data.amount).to.eql(150);",
+                  "    pm.expect(result.status).to.eql('PENDING');",
+                  "    pm.expect(result.amount).to.eql(150);",
                   "});"
                 ]
               }
@@ -6265,8 +6265,8 @@
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                   "const res = pm.response.json();",
                   "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
-                  "const data = res.data.payForAuction;",
-                  "pm.test('COMPLETED', () => pm.expect(data.status).to.eql('COMPLETED'));"
+                  "const result = res.data.payForAuction;",
+                  "pm.test('COMPLETED', () => pm.expect(result.status).to.eql('COMPLETED'));"
                 ]
               }
             }
@@ -6330,9 +6330,9 @@
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                   "const res = pm.response.json();",
                   "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
-                  "const data = res.data.myNotifications;",
+                  "const result = res.data.myNotifications;",
                   "",
-                  "const forAuction = data.filter(n => n.auctionId === String(pm.environment.get('fluxAuctionId')));",
+                  "const forAuction = result.filter(n => n.auctionId === String(pm.environment.get('fluxAuctionId')));",
                   "const types = forAuction.map(n => n.type);",
                   "pm.test('Has a AUCTION_WON notification for the auction', () => pm.expect(types).to.include('AUCTION_WON'));",
                   "pm.test('Has a PAYMENT_COMPLETED notification for the auction', () => pm.expect(types).to.include('PAYMENT_COMPLETED'));"
@@ -6399,9 +6399,9 @@
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                   "const res = pm.response.json();",
                   "pm.test('No GraphQL errors', () => pm.expect(res.errors, JSON.stringify(res.errors)).to.be.undefined);",
-                  "const data = res.data.myNotifications;",
+                  "const result = res.data.myNotifications;",
                   "",
-                  "const forAuction = data.filter(n => n.auctionId === String(pm.environment.get('fluxAuctionId')));",
+                  "const forAuction = result.filter(n => n.auctionId === String(pm.environment.get('fluxAuctionId')));",
                   "const types = forAuction.map(n => n.type);",
                   "pm.test('Has a AUCTION_SOLD notification for the auction', () => pm.expect(types).to.include('AUCTION_SOLD'));",
                   "pm.test('Has a PAYMENT_COMPLETED notification for the auction', () => pm.expect(types).to.include('PAYMENT_COMPLETED'));"
